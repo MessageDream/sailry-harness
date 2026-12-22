@@ -4,6 +4,16 @@ import "github.com/sailry/sailry-harness/internal/protocol"
 
 type (
 	Bytes                            = protocol.Bytes
+	Attachment                       = protocol.Attachment
+	AttachmentSpec                   = protocol.AttachmentSpec
+	AttachmentUpload                 = protocol.AttachmentUpload
+	BrowserAction                    = protocol.BrowserAction
+	BrowserActionNavigatePayload     = protocol.BrowserActionNavigatePayload
+	BrowserCall                      = protocol.BrowserCall
+	BrowserResult                    = protocol.BrowserResult
+	CommandCompleteBrowserPayload    = protocol.CommandCompleteBrowserPayload
+	CommandFinishAttachmentUploadPayload = protocol.CommandFinishAttachmentUploadPayload
+	ProjectOutputRoute               = protocol.ProjectOutputRoute
 	CommandBrowseSshDirectoryPayload = protocol.CommandBrowseSshDirectoryPayload
 	CommandCancelSshPayload          = protocol.CommandCancelSshPayload
 	CommandCheckSshPayload           = protocol.CommandCheckSshPayload

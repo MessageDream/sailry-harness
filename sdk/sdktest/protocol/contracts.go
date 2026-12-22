@@ -7,6 +7,16 @@ type (
 	AttachmentID                               = protocol.AttachmentID
 	Command                                    = protocol.Command
 	CommandBrowseDatabasePayload               = protocol.CommandBrowseDatabasePayload
+	CommandFinishFileUploadPayload             = protocol.CommandFinishFileUploadPayload
+	CommandCancelFileTransferPayload            = protocol.CommandCancelFileTransferPayload
+	CommandCreateDirectoryPayload              = protocol.CommandCreateDirectoryPayload
+	CommandDownloadFilePayload                 = protocol.CommandDownloadFilePayload
+	CommandCompactContextPayload               = protocol.CommandCompactContextPayload
+	CommandUseBrowserPayload                   = protocol.CommandUseBrowserPayload
+	CommandUseExternalBrowserPayload           = protocol.CommandUseExternalBrowserPayload
+	FileUpload                                 = protocol.FileUpload
+	FileDownload                               = protocol.FileDownload
+	FileUploadSpec                             = protocol.FileUploadSpec
 	CommandCheckSshPayload                     = protocol.CommandCheckSshPayload
 	CommandCreateSessionPayload                = protocol.CommandCreateSessionPayload
 	CommandCreateWorktreePayload               = protocol.CommandCreateWorktreePayload
@@ -28,6 +38,9 @@ type (
 	CommandSaveSshPayload                      = protocol.CommandSaveSshPayload
 	CommandSetPluginEnabledPayload             = protocol.CommandSetPluginEnabledPayload
 	CommandSubmitTurnPayload                   = protocol.CommandSubmitTurnPayload
+	StartProjectTaskInput                      = protocol.StartProjectTaskInput
+	WebRequest                                 = protocol.WebRequest
+	WebPage                                    = protocol.WebPage
 	CommandTransferSshPayload                  = protocol.CommandTransferSshPayload
 	CommandTrustSshPayload                     = protocol.CommandTrustSshPayload
 	CommandWriteFilePayload                    = protocol.CommandWriteFilePayload
@@ -85,6 +98,7 @@ type (
 	RoleReference                              = protocol.RoleReference
 	RoleSnapshot                               = protocol.RoleSnapshot
 	Secret                                     = protocol.Secret
+	User                                       = protocol.User
 	Session                                    = protocol.Session
 	SessionConfig                              = protocol.SessionConfig
 	SessionID                                  = protocol.SessionID
@@ -186,3 +200,5 @@ func NewSessionID() SessionID { return protocol.NewSessionID() }
 func NewSshID() SshID { return protocol.NewSshID() }
 
 func ParseRequestID(value string) (RequestID, error) { return protocol.ParseRequestID(value) }
+
+func ParseSessionID(value string) (SessionID, error) { return protocol.ParseSessionID(value) }

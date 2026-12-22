@@ -29,6 +29,11 @@ func (node *Node) prepare(ctx context.Context, command protocol.Command) (store.
 	if err == nil && prepared.Path != "" {
 		prepared.Path, err = node.boundedProjectPath(prepared.Path)
 	}
+	if draft, ok := command.Data.(*protocol.ProjectsDraft); err == nil && ok && command.Kind == "create_project" {
+		if prepare := node.workspace.ProjectSources["local"]; prepare != nil {
+			prepared.Path, err = prepare(ctx, prepared.Path, draft.Source)
+		}
+	}
 	return prepared, err
 }
 
