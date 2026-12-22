@@ -3,6 +3,7 @@ package live
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/sailry/sailry-harness/internal/desktop/composer"
+	"github.com/sailry/sailry-harness/internal/desktop/kit"
 	"github.com/sailry/sailry-harness/internal/desktop/panel"
 	"github.com/sailry/sailry-harness/internal/desktop/shell"
 	"github.com/sailry/sailry-harness/internal/desktop/viewmodel"
@@ -251,6 +252,9 @@ func (p *workspaceProject) workflowWorkspace(current func() bool, selectLocation
 			r.executeScoped("workspace-workflow/"+p.owner.ID.String()+"/"+scope, command, done)
 		},
 		Report: r.reportKeys,
+		Notify: kit.Notify,
+		OpenFile:    func(path string) { p.openWorkspaceFile(path, 0) },
+		OpenAddress: r.openWorkflowBrowserAddress,
 		Pick: func(title string, rows []panel.PickerRow) {
 			if current() {
 				show := panel.WorkspacePicker(title, rows)

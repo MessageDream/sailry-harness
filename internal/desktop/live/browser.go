@@ -739,6 +739,23 @@ func (r *Runtime) recordBrowserSource(tab *browserTab) {
 	})
 }
 
+func (r *Runtime) openWorkflowBrowserAddress(address string) {
+	if !browserAddress(address) {
+		return
+	}
+	cv := r.App.SelectedConversation()
+	if cv == nil {
+		return
+	}
+	owner := r.runtimeFor(cv.Node)
+	if owner == nil || owner.controller == nil {
+		return
+	}
+	if err := r.openChatBrowserLink(nil, nil, owner, cv, cv.ID, address); err != nil {
+		r.Report(err)
+	}
+}
+
 func (r *Runtime) browserView(c *ui.Context, id string) bool {
 	state := r.browser
 	if state == nil || !state.available {
