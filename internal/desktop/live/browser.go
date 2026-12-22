@@ -63,6 +63,9 @@ type browserTab struct {
 	conversation string
 	source       *conversationResourceSource
 	url, title   string
+
+	loadedAddress string
+
 	// loading is set from the start of a navigation until it finishes, fails
 	// or is stopped; failure is the i18n key of what failed, "" otherwise.
 	loading       bool
@@ -519,6 +522,7 @@ func (r *Runtime) browserAdopt(draft, session string) {
 	for _, tab := range state.tabs {
 		if tab.source == nil && tab.conversation == draft {
 			tab.node, tab.conversation = r.controller.Target(), session
+			r.localRuntime().recordBrowserSource(tab)
 		}
 	}
 }
@@ -674,6 +678,10 @@ func (r *Runtime) browserNavigationEvents(tab *browserTab) {
 	page.OnDidFinishLoad(func() {
 		tab.loading = false
 		tab.syncLocation(page)
+		if address := page.URL(); !tab.failed() && browserAddress(address) {
+			tab.loadedAddress = address
+			r.recordBrowserSource(tab)
+		}
 		r.notifyPreviewChange()
 	})
 	page.OnDidFailLoad(func(failure *mygo.LoadError) {
@@ -701,6 +709,33 @@ func (r *Runtime) browserNavigationEvents(tab *browserTab) {
 	page.OnPageTitleUpdated(func(event *mygo.TitleEvent) {
 		tab.title = event.Title
 		r.notifyPreviewChange()
+	})
+}
+
+func (r *Runtime) recordBrowserSource(tab *browserTab) {
+	if r.browserSourceCall == nil || tab.loadedAddress == "" || !r.browserTabAlive(tab) {
+		return
+	}
+	id, err := protocol.ParseSessionID(tab.conversation)
+	if err != nil {
+		return
+	}
+	owner := r.runtimeFor(tab.node.String())
+	if owner == nil {
+		return
+	}
+	session, ok := owner.sessionWithID(id)
+	if !ok {
+		return
+	}
+	call := r.browserSourceCall(session, tab.loadedAddress)
+	if call == nil {
+		return
+	}
+	owner.execute(protocol.Command{Kind: protocol.CallNativeModule, Data: call}, func(_ *ui.Context, _ protocol.Output, err error) {
+		if err != nil {
+			owner.Report(err)
+		}
 	})
 }
 

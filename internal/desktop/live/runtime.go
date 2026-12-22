@@ -48,6 +48,7 @@ type Runtime struct {
 	// by conversation: what the statistics package reads as its model.
 	demoModels          sync.Map
 	browser             *browserState
+	browserSourceCall   func(protocol.Session, string) *protocol.NativeModuleCall
 	browserAvailable    atomic.Bool
 	browserPanel        bool
 	computerPanel       *computerPanelState
@@ -382,6 +383,7 @@ func NewWithAssembly(ctx context.Context, controller *client.Client, prefs *pref
 	}
 	controller.OnDispatch(countSaved(controller))
 	r.requireDraftTarget = assembly.RequireDraftTarget
+	r.browserSourceCall = assembly.BrowserSourceCall
 	r.pluginControlReplacements = slices.Clone(assembly.PluginControlReplacements)
 	r.permissions.contributions = permissionContributions(assembly.Permissions)
 	r.App.SetLocalHost(localHost(snapshot))

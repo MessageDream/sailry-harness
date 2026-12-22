@@ -17,6 +17,7 @@ import (
 	"github.com/sailry/sailry-harness/internal/node/admission"
 	"github.com/sailry/sailry-harness/internal/node/store"
 	"github.com/sailry/sailry-harness/internal/protocol"
+	"github.com/sailry/sailry-harness/sdk/native/node/api"
 )
 
 // Browser result bounds of the v1 browser contract.
@@ -282,6 +283,14 @@ func (node *Node) useBrowser(ctx context.Context, caller protocol.NodeID, id pro
 	result, err := node.browsers.call(ctx, caller, input.Session, id, input.Action)
 	if err != nil {
 		return protocol.Output{}, err
+	}
+	if (input.Action.Kind == "navigate" || input.Action.Kind == "open") && facts.URL != "" {
+		event := api.BrowserSourceEvent{Session: input.Session, URL: facts.URL}
+		for _, module := range node.modules.Modules {
+			if observer, ok := module.(api.BrowserSourceObserver); ok {
+				observer.OnBrowserSource(ctx, node.moduleHostFor(module), event)
+			}
+		}
 	}
 	if input.Action.Kind == "screenshot" {
 		pixels, err := browserCapture(result, facts.Format)

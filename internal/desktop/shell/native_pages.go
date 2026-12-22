@@ -47,6 +47,7 @@ type Assembly struct {
 	ProviderUI                func(*settings.State) ProviderUI
 	TerminalRuntime           func(TerminalRuntimeHost) TerminalRuntimeBinding
 	CitationRenderer          func(*ui.Context, *CitationView)
+	BrowserSourceCall         func(protocol.Session, string) *protocol.NativeModuleCall
 	ProjectOverviewRenderer   ProjectOverviewRenderer
 	WelcomeRenderer           WelcomeRenderer
 	WelcomeModalRenderer      WelcomeModalRenderer
