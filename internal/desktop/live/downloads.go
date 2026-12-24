@@ -338,17 +338,24 @@ func (r *Runtime) InsertWorkspaceReferences(worktree protocol.WorktreeID, paths 
 	}
 	paths = slices.Clone(paths)
 	r.enqueue(func(c *ui.Context) {
+		for _, p := range paths {
+			if !validWorkspaceRelative(p) {
+				r.downloadOutcome(c, fileActionFault(protocol.ErrorCodeInvalidRequest, "invalid file reference"))
+				return
+			}
+		}
+		root := r.localRuntime()
+		if root != nil && root.App != nil && root.App.IsModulePanelPage() {
+			if binding := root.modulePanelBindings[root.App.PanelOwner()]; binding != nil && binding.insertFiles != nil {
+				binding.insertFiles(paths)
+				return
+			}
+		}
 		selected := r.App.Sidebar.Selected
 		session, ok := r.session(selected)
 		if !ok || session.Worktree != worktree {
 			r.downloadOutcome(c, fileActionFault(protocol.ErrorCodeWrongTarget, "file references belong to another workspace"))
 			return
-		}
-		for _, path := range paths {
-			if !validWorkspaceRelative(path) {
-				r.downloadOutcome(c, fileActionFault(protocol.ErrorCodeInvalidRequest, "invalid file reference"))
-				return
-			}
 		}
 		r.App.Composer(selected).InsertFiles(paths, "")
 	})

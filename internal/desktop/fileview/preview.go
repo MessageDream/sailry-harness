@@ -18,6 +18,9 @@ const Limit = 2 << 20
 // Callbacks are what the file's owner does for it. A nil OpenExternal leaves
 // Open out, as for a file on no disk another app can read.
 type Callbacks struct {
+	Insert       func()
+	Copy         func()
+	PopOut       func()
 	OpenExternal func()
 	Download     func()
 	Image        func(kit.ImageAction, conversation.Image)

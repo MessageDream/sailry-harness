@@ -301,3 +301,36 @@ func TestDocumentPanelPageWidth(t *testing.T) {
 		}
 	}
 }
+
+func TestToolsInsertCopyPopOutAndOpen(t *testing.T) {
+	file := conversation.File{ID: "doc", Path: "notes.docx", Kind: conversation.DocumentFile, State: conversation.PreviewReady}
+	var calls []string
+	cb := Callbacks{
+		Insert:       func() { calls = append(calls, "insert") },
+		Copy:         func() { calls = append(calls, "copy") },
+		PopOut:       func() { calls = append(calls, "popout") },
+		OpenExternal: func() { calls = append(calls, "open") },
+	}
+	tt := uitest.New(func(c *ui.Context) {
+		theme.Apply(c, "", theme.Light)
+		ui.Row().Children(func() { Tools(c, file, cb) })
+	}, 400, 60, 1, "en", uitest.Quiet)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	for _, label := range []string{
+		i18n.In("en", "files_insert_conversation"),
+		i18n.In("en", "content_copy"),
+		i18n.In("en", "artifact_preview"),
+		i18n.In("en", "files_open_system"),
+	} {
+		if err := tt.Click(label); err != nil {
+			t.Fatalf("click %q: %v", label, err)
+		}
+	}
+	if want := []string{"insert", "copy", "popout", "open"}; !slices.Equal(calls, want) {
+		t.Fatalf("tools calls = %v, want %v", calls, want)
+	}
+	if got := ExtractDocumentText("empty.docx", nil); got != "" {
+		t.Fatalf("ExtractDocumentText(nil) = %q, want empty", got)
+	}
+}

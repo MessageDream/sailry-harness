@@ -78,3 +78,40 @@ func ReadDocument(ctx context.Context, name string, data []byte) (Document, erro
 	}
 	return document, nil
 }
+// ExtractDocumentText returns plain text extracted from rich office documents
+// (up to Limit bytes) for clipboard copy actions in preview toolbars.
+func ExtractDocumentText(name string, data []byte) string {
+	if len(data) == 0 {
+		return ""
+	}
+	parts, err := office.Parts(name, data)
+	if err != nil || len(parts) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for _, part := range parts {
+		if b.Len() >= Limit {
+			break
+		}
+		if name := strings.TrimSpace(part.Name); name != "" {
+			if b.Len() > 0 {
+				b.WriteString("\n\n")
+			}
+			b.WriteString(name)
+		}
+		if text := strings.TrimSpace(part.Text); text != "" {
+			if b.Len() > 0 {
+				b.WriteString("\n")
+			}
+			rem := Limit - b.Len()
+			if len(text) > rem {
+				for rem > 0 && !utf8.RuneStart(text[rem]) {
+					rem--
+				}
+				text = text[:rem]
+			}
+			b.WriteString(text)
+		}
+	}
+	return b.String()
+}

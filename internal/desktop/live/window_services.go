@@ -127,6 +127,8 @@ func (h *windowViewHost) services() view.Services {
 		OpenPanelTab:     h.openPanelTab,
 		UpdatePanelTab:   h.updatePanelTab,
 		ClosePanelTab:    h.closePanelTab,
+		BindPanelProject: h.bindPanelProject,
+		OpenPanelFile:    h.openPanelFile,
 		SendMessage:      h.sendMessage,
 		FillSessionDraft: h.fillSessionDraft,
 		OpenPage:         h.openPage,
@@ -1065,6 +1067,150 @@ func (h *windowViewHost) closePanelTab(kind, key string) bool {
 		}
 		root.App.CloseModulePanelTab(tab)
 	})
+}
+
+type modulePanelBinding struct {
+	host        shell.PanelHost
+	runtime     *Runtime
+	projectID   protocol.ProjectID
+	insertFiles func(paths []string)
+}
+
+func (r *Runtime) resolveProjectWorktree(projectID protocol.ProjectID) (protocol.Worktree, bool) {
+	if r == nil || projectID == (protocol.ProjectID{}) {
+		return protocol.Worktree{}, false
+	}
+	var fallback protocol.Worktree
+	hasFallback := false
+	check := func(wt protocol.Worktree) bool {
+		if wt.Project == nil || *wt.Project != projectID {
+			return false
+		}
+		if wt.Main {
+			return true
+		}
+		if !hasFallback {
+			fallback = wt
+			hasFallback = true
+		}
+		return false
+	}
+	for _, wt := range r.snapshot().Worktrees {
+		if check(wt) {
+			return wt, true
+		}
+	}
+	if r.workspace != nil {
+		for _, wt := range r.workspace.admitted {
+			if check(wt) {
+				return wt, true
+			}
+		}
+	}
+	return fallback, hasFallback
+}
+
+func (r *Runtime) modulePanelWorkspaceFrame() {
+	if r == nil || r.App == nil || !r.App.IsModulePanelPage() {
+		return
+	}
+	ownerKey := r.App.PanelOwner()
+	binding := r.modulePanelBindings[ownerKey]
+	if binding == nil || binding.projectID == (protocol.ProjectID{}) || binding.runtime == nil {
+		host := r.App.CaptureActiveModulePanelHost()
+		if host != (shell.PanelHost{}) {
+			r.App.SetModulePanelProject(host, nil)
+			r.App.SetModulePanelProjectRef(host, "", "")
+		}
+		return
+	}
+	target := binding.runtime
+	if target.workspace == nil {
+		target.initWorkspace()
+	}
+	wt, found := target.resolveProjectWorktree(binding.projectID)
+	if !found {
+		r.App.SetModulePanelProject(binding.host, nil)
+		r.App.SetModulePanelProjectRef(binding.host, target.controller.Target().String(), binding.projectID.String())
+		return
+	}
+	p := target.workspaceFor(wt)
+	p.owner = wt
+	r.App.SetModulePanelProject(binding.host, p.panel)
+	r.App.SetModulePanelProjectRef(binding.host, target.controller.Target().String(), binding.projectID.String())
+	if target.controller.Connected() {
+		p.resourceFrame()
+	}
+}
+
+func (h *windowViewHost) bindPanelProject(node protocol.NodeID, projectID protocol.ProjectID, insertFiles func(paths []string)) {
+	if !h.open() {
+		return
+	}
+	root := h.runtime.localRuntime()
+	if root == nil || root.App == nil || !root.App.IsModulePanelPage() {
+		return
+	}
+	host := root.App.CaptureActiveModulePanelHost()
+	if host == (shell.PanelHost{}) {
+		return
+	}
+	ownerKey := root.App.PanelOwner()
+	if projectID == (protocol.ProjectID{}) {
+		delete(root.modulePanelBindings, ownerKey)
+		root.App.SetModulePanelProject(host, nil)
+		root.App.SetModulePanelProjectRef(host, "", "")
+		return
+	}
+	target := root.runtimeFor(node.String())
+	if target == nil {
+		target = root
+	}
+	if root.modulePanelBindings == nil {
+		root.modulePanelBindings = map[string]*modulePanelBinding{}
+	}
+	root.modulePanelBindings[ownerKey] = &modulePanelBinding{
+		host:        host,
+		runtime:     target,
+		projectID:   projectID,
+		insertFiles: insertFiles,
+	}
+	root.modulePanelWorkspaceFrame()
+}
+
+func (h *windowViewHost) openPanelFile(node protocol.NodeID, projectID protocol.ProjectID, relativePath string) {
+	if !h.open() || projectID == (protocol.ProjectID{}) {
+		return
+	}
+	relativePath = strings.TrimSpace(strings.TrimPrefix(filepath.ToSlash(relativePath), "./"))
+	if !validWorkspaceRelative(relativePath) {
+		return
+	}
+	root := h.runtime.localRuntime()
+	if root == nil || root.App == nil || !root.App.IsModulePanelPage() {
+		return
+	}
+	host := root.App.CaptureActiveModulePanelHost()
+	if host == (shell.PanelHost{}) {
+		return
+	}
+	target := root.runtimeFor(node.String())
+	if target == nil {
+		target = root
+	}
+	if target.workspace == nil {
+		target.initWorkspace()
+	}
+	wt, found := target.resolveProjectWorktree(projectID)
+	if !found {
+		return
+	}
+	p := target.workspaceFor(wt)
+	p.owner = wt
+	root.App.SetModulePanelProject(host, p.panel)
+	root.App.SetModulePanelProjectRef(host, target.controller.Target().String(), projectID.String())
+	root.App.RevealPanel()
+	p.openManagedFile(relativePath, 0)
 }
 
 const moduleMessageDraft = "\x00module-message"

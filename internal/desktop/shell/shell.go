@@ -774,7 +774,13 @@ func (a *App) syncPanel() {
 		} else {
 			a.Panel.Scope = ""
 		}
-		a.Panel.BindProject(a.modulePanelProject())
+		pr := a.modulePanelProject()
+		a.Panel.BindProject(pr)
+		if pr != nil {
+			a.Panel.HasProject = true
+			a.Panel.Data = pr.Data
+			a.Panel.Actions = pr.Actions
+		}
 	} else {
 		if a.panels.splitMounted {
 			a.syncSplitPanelTabs(a.panels.splitActiveOwner)

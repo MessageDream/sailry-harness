@@ -41,10 +41,15 @@ func (v *View) SetProgress(value float64) {
 	}
 }
 
-// Tools are a preview's actions: Copy for text, Download and Open.
+// Tools are a preview's actions: Insert, Copy, Download, PopOut, Open.
 func Tools(c *ui.Context, f conversation.File, cb Callbacks) {
 	ui.Dynamic(func() {
-		if f.State == conversation.PreviewReady && (f.Kind == conversation.CodeFile || f.Kind == conversation.TextFile || f.Kind == conversation.MarkdownFile) {
+		if cb.Insert != nil {
+			kit.IconButton(c, icons.Plus, i18n.T(c, "files_insert_conversation"), 28, false).Key("insert").OnClick(cb.Insert)
+		}
+		if cb.Copy != nil {
+			kit.IconButton(c, icons.Copy, i18n.T(c, "content_copy"), 28, false).Key("copy").OnClick(cb.Copy)
+		} else if f.State == conversation.PreviewReady && (f.Kind == conversation.CodeFile || f.Kind == conversation.TextFile || f.Kind == conversation.MarkdownFile) {
 			kit.IconButton(c, icons.Copy, i18n.T(c, "content_copy"), 28, false).Key("copy").OnClick(func() {
 				c.WriteClipboard(f.Text)
 				kit.Copied(c)
@@ -52,6 +57,13 @@ func Tools(c *ui.Context, f conversation.File, cb Callbacks) {
 		}
 		if cb.Download != nil {
 			kit.IconButton(c, icons.Download, i18n.T(c, "files_download"), 28, false).Key("download").OnClick(cb.Download)
+		}
+		if cb.PopOut != nil {
+			label, ok := i18n.Lookup(c, "files_preview_popout")
+			if !ok {
+				label = i18n.T(c, "artifact_preview")
+			}
+			kit.IconButton(c, icons.Maximize, label, 28, false).Key("popout").OnClick(cb.PopOut)
 		}
 		if cb.OpenExternal != nil {
 			kit.IconButton(c, icons.ExternalLink, i18n.T(c, "files_open_system"), 28, false).Key("open").OnClick(cb.OpenExternal)

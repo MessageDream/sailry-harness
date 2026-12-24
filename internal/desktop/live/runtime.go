@@ -92,8 +92,9 @@ type Runtime struct {
 	controller *client.Client
 	ctx        context.Context
 	// filePreview is the window's preview dialog (file_preview.go).
-	filePreview     *filePreview
-	pendingFileLink *conversationFileLink
+	filePreview         *filePreview
+	pendingFileLink     *conversationFileLink
+	modulePanelBindings map[string]*modulePanelBinding
 	// memoryNext is when Settings › Experimental samples memory again.
 	memoryNext time.Time
 	// memoryBase is the last sample of the Go classes, beside which the
@@ -723,6 +724,7 @@ func (r *Runtime) drain(c *ui.Context) {
 		r.App.Panel.Session = false
 	}
 	r.resourceWorkspaceFrame(owner)
+	r.modulePanelWorkspaceFrame()
 	r.App.Panel.Worktree = selectedWorkspaceWorktree(owner) != (protocol.WorktreeID{})
 	r.nodeSettingsFrame()
 	r.workspaceSettingsFrame()

@@ -470,8 +470,8 @@ func TestStackedEditorTitle(t *testing.T) {
 			continue
 		}
 		title, ok := tt.Find("main.go")
-		if !ok || title.Y < 150+27 || title.X+title.W > save.Bounds.X || title.Y > save.Bounds.Y+save.Bounds.H || title.Y+title.H < save.Bounds.Y {
-			t.Errorf("stacked editor at %v: title %v and save control %v", width, title, save.Bounds)
+		if !ok || title.Y < 150+27 || save.Bounds.Y < title.Y+title.H {
+			t.Errorf("stacked editor at %v: title %v should sit above save control %v", width, title, save.Bounds)
 		}
 	}
 }
@@ -603,7 +603,7 @@ func TestStackedMarkdownClose(t *testing.T) {
 				t.Fatalf("missing close button at %d", width)
 			}
 			source, ok := tt.Find(i18n.In(lang, "content_source"))
-			if !ok || source.X+source.W > closeButton.Bounds.X {
+			if !ok || (source.Y < closeButton.Bounds.Y+closeButton.Bounds.H && source.X+source.W > closeButton.Bounds.X) {
 				t.Fatalf("%s %d: source %v overlaps close %v", lang, width, source, closeButton.Bounds)
 			}
 		}

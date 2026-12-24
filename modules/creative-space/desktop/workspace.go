@@ -159,7 +159,7 @@ func (w *workspace) sync() {
 		}
 	}()
 	page := w.visible != nil && w.visible()
-	panel := w.app.Page == native.ConversationPage && w.app.PanelOpen && w.app.Panel.Active.Kind == panelKind && !w.app.DemoOn()
+	panel := (w.app.Page == native.ConversationPage || w.app.IsModulePanelPage()) && w.app.PanelOpen && w.app.Panel.Active.Kind == panelKind && !w.app.DemoOn()
 	if !page && !panel {
 		w.previews.close()
 		w.stopWatching()

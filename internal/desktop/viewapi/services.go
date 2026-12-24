@@ -702,6 +702,14 @@ type Services struct {
 	UpdatePanelTab func(PanelTabSpec) bool
 	// ClosePanelTab closes a module-owned right-panel tab by kind and key.
 	ClosePanelTab func(kind, key string) bool
+	// BindPanelProject binds (or clears when projectID is zero) the active
+	// module panel scope to projectID's workspace project and file-reference
+	// insertion callback so Files, Changes, and Canvas panel resources work
+	// on module pages. UI thread only.
+	BindPanelProject func(node protocol.NodeID, projectID protocol.ProjectID, insertFiles func(paths []string))
+	// OpenPanelFile opens panel.Files on the active module panel scope and
+	// opens relativePath in the native bottom-drawer preview or editor.
+	OpenPanelFile func(node protocol.NodeID, projectID protocol.ProjectID, relativePath string)
 	// SendMessage sends a message into an existing session through the standard
 	// composer submission pipeline without disturbing the user's draft.
 	SendMessage func(node protocol.NodeID, session protocol.SessionID, req SendMessageRequest) bool

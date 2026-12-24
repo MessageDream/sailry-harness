@@ -1,11 +1,13 @@
 package desktop
 
 import (
+	"encoding/hex"
 	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/sailry/sailry-harness/internal/desktop/kit"
+	"github.com/sailry/sailry-harness/internal/protocol"
 	"github.com/sailry/sailry-harness/modules/creative-space/model"
 	"github.com/sailry/sailry-harness/sdk/desktop/i18n"
 	"github.com/sailry/sailry-harness/sdk/desktop/icons"
@@ -20,7 +22,31 @@ func (s scope) panelTab() native.PanelTab {
 // whichever tab is currently shown in the merged strip.
 func (w *workspace) openPanel() {
 	a := w.app
-	if a.Page != native.ConversationPage || a.DemoOn() || a.Data == nil || a.Sidebar == nil {
+	if a.DemoOn() {
+		return
+	}
+	if a.IsModulePanelPage() {
+		node, projectID := a.ModulePanelProjectRef()
+		if projectID == "" {
+			return
+		}
+		var nid protocol.NodeID
+		if raw, err := hex.DecodeString(node); err == nil && len(raw) == len(nid) {
+			copy(nid[:], raw)
+		}
+		if nid == (protocol.NodeID{}) {
+			nid = w.services.Node
+		}
+		key := scope{node: nid, project: projectID}
+		tab := key.panelTab()
+		a.RevealPanel()
+		a.Panel.Show(tab)
+		if p := w.current; p != nil && p.scope == key && p.active == nil && !p.listing {
+			p.retryPanel()
+		}
+		return
+	}
+	if a.Page != native.ConversationPage || a.Data == nil || a.Sidebar == nil {
 		return
 	}
 	owner := a.PanelOwner()

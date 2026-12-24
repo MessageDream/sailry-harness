@@ -1,11 +1,13 @@
 package live
 
 import (
+	"context"
 	"path"
 	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/sailry/sailry-harness/internal/desktop/fileview"
 	"github.com/sailry/sailry-harness/internal/desktop/i18n"
 	"github.com/sailry/sailry-harness/internal/desktop/kit"
 	"github.com/sailry/sailry-harness/internal/desktop/panel"
@@ -106,6 +108,28 @@ func (p *workspaceProject) fileAction(c *ui.Context, a panel.FileAction) {
 				commands = append(commands, protocol.Command{Kind: "trash_entry", Data: protocol.CommandTrashEntryPayload{Worktree: p.owner.ID, Path: relative}})
 			}
 			p.fileCommandsFinish(batch, commands, finish, nil)
+		})
+	case "files_preview_dialog":
+		if len(a.Paths) == 0 {
+			return
+		}
+		relative := a.Paths[0]
+		text, _ := p.panel.FileDraft(relative)
+		if text == "" {
+			if source, ok := p.files[relative]; ok {
+				text = source.Text
+			}
+		}
+		var openExternal func()
+		if native.Open != nil {
+			var rev *string
+			if source, ok := p.files[relative]; ok {
+				rev = source.Revision
+			}
+			openExternal = func() { native.Open(p.owner.ID, relative, rev) }
+		}
+		p.runtime.openFilePreviewWithCallbacks(relative, fileview.Callbacks{OpenExternal: openExternal}, func(context.Context, func(uint64, uint64)) ([]byte, error) {
+			return []byte(text), nil
 		})
 	case "files_insert_conversation":
 		if native.Insert == nil {

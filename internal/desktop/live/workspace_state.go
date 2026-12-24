@@ -254,7 +254,7 @@ func (p *workspaceProject) resourceFrame() {
 		}
 	}
 	root := p.runtime.localRuntime()
-	if root.App.Page == shell.ConversationPage && !root.App.DemoOn() || root.App.ResourceKind() == panel.Changes && root.shownResourceWorkspace() == p {
+	if root.App.Page == shell.ConversationPage && !root.App.DemoOn() || root.App.ResourceKind() == panel.Changes && root.shownResourceWorkspace() == p || root.App.IsModulePanelPage() && root.App.ModulePanelProject() == p.panel {
 		p.gitFrame()
 	} else if p.gitVisible {
 		p.releaseGitView()

@@ -92,7 +92,15 @@ func (p *workspaceProject) showItem(kind panel.Kind, id string) {
 	} else {
 		p.panel.Git.Show(id)
 	}
-	if root.showingResourcePage() || root.selectedRuntime().selectedWorkspace() != p {
+	if root.showingResourcePage() {
+		return
+	}
+	if app.IsModulePanelPage() && app.ModulePanelProject() == p.panel {
+		app.RevealPanel()
+		app.Panel.Show(panel.Tab{Kind: kind, ID: id})
+		return
+	}
+	if root.selectedRuntime().selectedWorkspace() != p {
 		return
 	}
 	app.ShowConversationTab(app.PanelTarget().ID, panel.Tab{Kind: kind, ID: id})

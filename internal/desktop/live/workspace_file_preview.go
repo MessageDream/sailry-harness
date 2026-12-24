@@ -1,6 +1,7 @@
 package live
 
 import (
+	"context"
 	"fmt"
 	"path"
 	"unicode/utf8"
@@ -9,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/sailry/sailry-harness/internal/desktop/conversation"
 	"github.com/sailry/sailry-harness/internal/desktop/fileview"
+	"github.com/sailry/sailry-harness/internal/desktop/kit"
 
 	"github.com/sailry/sailry-harness/internal/desktop/panel"
 
@@ -36,7 +38,60 @@ func (p *workspaceProject) openDocumentPreview(relative string) {
 			r.readWorktreeDocument(descriptor, preview)
 		}
 		current := preview
-		current.draw(c, view, r, stacked, func() {
+		var insert, copyText, popOut func()
+		if stacked {
+			insert = func() {
+				p.fileAction(nil, panel.FileAction{Kind: "files_insert_conversation", Paths: []string{relative}})
+			}
+			popOut = func() {
+				openExternal := func() {
+					file := descriptor
+					file.revision = current.revision
+					r.openExternalAttachment(file, false)
+				}
+				rawCopy := current.raw
+				htmlText := current.file.Text
+				r.openFilePreviewWithCallbacks(relative, fileview.Callbacks{OpenExternal: openExternal}, func(ctx context.Context, _ func(uint64, uint64)) ([]byte, error) {
+					if len(rawCopy) > 0 {
+						return rawCopy, nil
+					}
+					if htmlText != "" {
+						return []byte(htmlText), nil
+					}
+					stream, size, rev, err := r.prepareAttachmentDownload(ctx, descriptor)
+					if err != nil {
+						return nil, err
+					}
+					limit := uint64(fileview.DocumentLimit)
+					if htmlFile(descriptor.path) {
+						limit = fileview.Limit
+					}
+					if size > limit {
+						r.cancelAttachmentStream(stream)
+						return nil, errPreviewLarge
+					}
+					sink := &imageDownloadSink{limit: size}
+					if err := r.controller.Download(ctx, stream, size, rev, sink, nil); err != nil {
+						return nil, err
+					}
+					return sink.data, nil
+				})
+			}
+		}
+		if stacked && current.file.State == conversation.PreviewReady {
+			copyText = func() {
+				text := current.file.Text
+				if text == "" {
+					text = fileview.ExtractDocumentText(current.file.Name(), current.raw)
+				}
+				if text == "" {
+					text = current.file.Path
+				}
+				c.WriteClipboard(text)
+				kit.Copied(c)
+			}
+		}
+		current.draw(c, view, r, stacked, insert, copyText, popOut, func() {
 			file := descriptor
 			file.revision = current.revision
 			r.openExternalAttachment(file, false)
@@ -61,10 +116,11 @@ type worktreeDocumentPreview struct {
 	digest      string
 }
 
-func (p *worktreeDocumentPreview) draw(c *ui.Context, view *fileview.View, r *Runtime, stacked bool, open func()) {
+func (p *worktreeDocumentPreview) draw(c *ui.Context, view *fileview.View, r *Runtime, stacked bool, insert, copyText, popOut, open func()) {
 	r.mountWorkspacePreview(p, func() {
 		file := p.file
 		callbacks := fileview.Callbacks{
+			Insert: insert, Copy: copyText, PopOut: popOut,
 			OpenExternal: open, Markdown: p.images.options(),
 			Render: func(c *ui.Context, _ conversation.File) bool {
 				if htmlFile(file.Path) {

@@ -29,16 +29,21 @@ type ConversationPanel struct {
 	project *panel.Project // mounted workspace, when known
 }
 
+type moduleProjectRef struct {
+	node, projectID string
+}
+
 // conversationPanels are the window's panels by owner: a conversation's ID,
 // or a main terminal pane's terminalPanel key.
 type conversationPanels struct {
 	// mounted is the owner whose panel the State holds, "" before the first
 	// one.
-	mounted        string
-	parked         map[string]*ConversationPanel
-	project        *panel.Project
-	moduleProjects map[string]*panel.Project
-	focusMain      bool
+	mounted           string
+	parked            map[string]*ConversationPanel
+	project           *panel.Project
+	moduleProjects    map[string]*panel.Project
+	moduleProjectRefs map[string]moduleProjectRef
+	focusMain         bool
 	// pendingCloses holds the origin of a confirmed asynchronous tab close.
 	pendingCloses map[panel.Tab]string
 
@@ -226,6 +231,13 @@ func (a *App) SetModulePanelProject(host PanelHost, pr *panel.Project) {
 	if host.key == "" {
 		return
 	}
+	if pr == nil {
+		delete(a.panels.moduleProjects, host.key)
+		if a.panels.mounted == host.key {
+			a.Panel.BindProject(nil)
+		}
+		return
+	}
 	if a.panels.moduleProjects == nil {
 		a.panels.moduleProjects = map[string]*panel.Project{}
 	}
@@ -233,6 +245,39 @@ func (a *App) SetModulePanelProject(host PanelHost, pr *panel.Project) {
 	if a.panels.mounted == host.key {
 		a.Panel.BindProject(pr)
 	}
+}
+
+// SetModulePanelProjectRef records the node and project ID associated with a
+// native module panel host so project-backed panel resources (e.g. canvases)
+// can resolve it outside ConversationPage.
+func (a *App) SetModulePanelProjectRef(host PanelHost, node, projectID string) {
+	if host.key == "" {
+		return
+	}
+	if node == "" || projectID == "" {
+		delete(a.panels.moduleProjectRefs, host.key)
+		return
+	}
+	if a.panels.moduleProjectRefs == nil {
+		a.panels.moduleProjectRefs = map[string]moduleProjectRef{}
+	}
+	a.panels.moduleProjectRefs[host.key] = moduleProjectRef{node: node, projectID: projectID}
+}
+
+// ModulePanelProjectRef returns the node and project ID bound to the active
+// native module panel scope, if any.
+func (a *App) ModulePanelProjectRef() (node, projectID string) {
+	if !a.isModulePanelPage() || a.panels.moduleProjectRefs == nil {
+		return "", ""
+	}
+	ref := a.panels.moduleProjectRefs[a.modulePanelKey()]
+	return ref.node, ref.projectID
+}
+
+// ModulePanelProject returns the panel.Project bound to the active native
+// module panel scope, if any.
+func (a *App) ModulePanelProject() *panel.Project {
+	return a.modulePanelProject()
 }
 
 func (a *App) modulePanelProject() *panel.Project {

@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"path/filepath"
 	"runtime"
 	"strings"
 	"unicode/utf8"
@@ -67,7 +68,37 @@ func (pr *Project) renderFileEditor(c *ui.Context, path string, own, stacked boo
 		}
 		var titled func() bool
 		if allowWrite == nil {
-			titled = pr.editorToolbar(c, path, markdown, notebook, stacked)
+			if stacked {
+				ui.Row().Key("preview-header").Style(style.Height(44), style.Shrink(0), style.PaddingStart(14), style.PaddingEnd(40), style.Gap(4), style.Align(style.Center)).Label(i18n.T(c, "content_preview")).Children(func() {
+					title := ui.Row().Key("filename").Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Gap(7), style.Align(style.Center)).ContextMenu(pr.editorPathMenu(c, path))
+					kit.Tooltip(c, title, path)
+					title.Children(func() {
+						ui.Icon(icons.File).Style(style.FontSize(kit.IconFont), style.TextColor(func() style.Color { return theme.Of(c).Primary }), style.Shrink(0))
+						ui.Text(filepath.Base(path)).Style(style.FontSize(kit.RowFont), style.SingleLine(true), style.Ellipsis("…"), style.Shrink(1), style.MinWidth(0))
+					})
+					kit.IconButton(c, icons.Plus, i18n.T(c, "files_insert_conversation"), 28, false).Key("insert").OnClick(func() {
+						pr.ApplyFileAction(c, FileAction{Kind: "files_insert_conversation", Paths: []string{path}})
+					})
+					kit.IconButton(c, icons.Copy, i18n.T(c, "content_copy"), 28, false).Key("copy").OnClick(func() {
+						c.WriteClipboard(item.draftText())
+						kit.Copied(c)
+					})
+					popLabel, ok := i18n.Lookup(c, "files_preview_popout")
+					if !ok {
+						popLabel = i18n.T(c, "artifact_preview")
+					}
+					kit.IconButton(c, icons.Maximize, popLabel, 28, false).Key("popout").OnClick(func() {
+						pr.ApplyFileAction(c, FileAction{Kind: "files_preview_dialog", Paths: []string{path}})
+					})
+					kit.IconButton(c, icons.ExternalLink, i18n.T(c, "files_open_system"), 28, false).Key("open").OnClick(func() {
+						pr.ApplyFileAction(c, FileAction{Kind: "files_open_system", Paths: []string{path}})
+					})
+				})
+				pr.editorToolbar(c, path, markdown, notebook, false)
+				titled = func() bool { return true }
+			} else {
+				titled = pr.editorToolbar(c, path, markdown, notebook, false)
+			}
 		}
 		ui.DynamicOn(func() bool { pr.updates.read(); return (markdown || notebook) && item.source == 0 }, func(document bool) {
 			target := state.focusFor(own)

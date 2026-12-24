@@ -138,4 +138,21 @@ func TestScopedModulePanelOpensLauncherWithoutTabs(t *testing.T) {
 	if a.modulePanelProject() != pr {
 		t.Fatal("SetModulePanelProject did not retain project for module panel host")
 	}
+	a.syncPanel()
+	if !a.Panel.HasProject || a.Panel.Data != pr.Data {
+		t.Fatalf("syncPanel did not expose module panel project: HasProject=%v", a.Panel.HasProject)
+	}
+	a.SetModulePanelProjectRef(host, "node-1", "proj-1")
+	if node, pid := a.ModulePanelProjectRef(); node != "node-1" || pid != "proj-1" {
+		t.Fatalf("ModulePanelProjectRef = (%q, %q), want (node-1, proj-1)", node, pid)
+	}
+	a.SetModulePanelProject(host, nil)
+	a.SetModulePanelProjectRef(host, "", "")
+	a.syncPanel()
+	if a.modulePanelProject() != nil || a.Panel.HasProject {
+		t.Fatalf("clearing module panel project left stale binding: pr=%v HasProject=%v", a.modulePanelProject(), a.Panel.HasProject)
+	}
+	if node, pid := a.ModulePanelProjectRef(); node != "" || pid != "" {
+		t.Fatalf("clearing module panel project ref left (%q, %q)", node, pid)
+	}
 }
