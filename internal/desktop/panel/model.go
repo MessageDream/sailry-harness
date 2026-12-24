@@ -149,9 +149,11 @@ func ClosedWithHistory(tabs, history []Tab, t, active Tab) ([]Tab, []Tab, Tab) {
 // row of tabs, each an open item, and the resources no project keeps.
 // Files and Git keep theirs in the shown Project, shared with their pages.
 type State struct {
-	updates         panelUpdates
-	resources       []Resource
-	createResource  func(Kind) bool
+	updates          panelUpdates
+	resources        []Resource
+	baseResources    []Resource
+	dynamicResources []Resource
+	createResource   func(Kind) bool
 	ShortcutBinding func(Resource) (ui.Modifiers, ui.Key)
 	Actions         *Actions
 	TerminalActions *TerminalActions
