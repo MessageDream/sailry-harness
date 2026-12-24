@@ -710,6 +710,10 @@ type Services struct {
 	// OpenPanelFile opens panel.Files on the active module panel scope and
 	// opens relativePath in the native bottom-drawer preview or editor.
 	OpenPanelFile func(node protocol.NodeID, projectID protocol.ProjectID, relativePath string)
+	// BindComposerDictation attaches the window's speech dictation end-control
+	// to a standalone native composer and returns its dictation handler.
+	// Callers should use sdk/desktop/composer.BindDictation.
+	BindComposerDictation func(c *ui.Context, state, ctx any) func(dictation any, command int)
 	// SendMessage sends a message into an existing session through the standard
 	// composer submission pipeline without disturbing the user's draft.
 	SendMessage func(node protocol.NodeID, session protocol.SessionID, req SendMessageRequest) bool

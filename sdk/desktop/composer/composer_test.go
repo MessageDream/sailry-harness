@@ -4,8 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/sailry/sailry-harness/sdk/desktop/composer"
+	view "github.com/sailry/sailry-harness/sdk/desktop/view"
 )
 
 func TestStandaloneComposerMentionsAndSendOrder(t *testing.T) {
@@ -32,11 +34,13 @@ func TestStandaloneComposerMentionsAndSendOrder(t *testing.T) {
 		},
 	}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Column().Style(s.Size(s.Fill)).Children(func() {
 			composer.View(c, state, ctx, actions)
 		})
 	}, 800, 320)
+	t.Cleanup(tt.Close)
 	tt.Frame()
 
 	if !state.InsertMention(composer.Reference{Kind: composer.Agent, ID: "agent:lead", Label: "案卷主助理"}, true) {
@@ -70,5 +74,84 @@ func TestStandaloneComposerMentionsAndSendOrder(t *testing.T) {
 		if msg.References[i].ID != want {
 			t.Fatalf("ref[%d].ID = %q, want %q (all=%+v)", i, msg.References[i].ID, want, msg.References)
 		}
+	}
+}
+
+func TestStandaloneComposerBindDictationAndMessageFields(t *testing.T) {
+	state := composer.New("p1/model-a")
+	state.Mode = composer.ModePlan
+	state.Permission = composer.PermissionProjectAccess
+	state.Host = "local"
+	state.Project = "proj-1"
+	state.Effort = 1
+	var sent []composer.Message
+	var dictated []composer.DictationCommand
+
+	ctx := &composer.Context{
+		Docked: true,
+		Models: []composer.Model{{
+			ID:            "p1/model-a",
+			Name:          "Model A",
+			Provider:      "Provider 1",
+			Reasoning:     true,
+			Efforts:       []string{"low", "high"},
+			DefaultEffort: "high",
+		}},
+	}
+	actions := composer.BaseActions{
+		OnSend: func(m composer.Message) {
+			sent = append(sent, m)
+		},
+	}
+	services := view.Services{
+		BindComposerDictation: func(_ *ui.Context, rawState, rawCtx any) func(any, int) {
+			if rawState != state || rawCtx != ctx {
+				t.Fatalf("unexpected state/ctx passed to BindComposerDictation")
+			}
+			c := rawCtx.(*composer.Context)
+			c.EndControls = append(c.EndControls, composer.EndControl{
+				ID: composer.DictationID,
+				Render: func(uc *ui.Context, cc composer.ControlContext) {
+					ui.ButtonBase().Key("mic").Label("Dictate").Style(s.Size(28)).OnClick(func() {
+						cc.Dictate(composer.StartDictation)
+					}).Children(func() { ui.Text("Mic") })
+				},
+			})
+			return func(_ any, cmd int) {
+				dictated = append(dictated, composer.DictationCommand(cmd))
+			}
+		},
+	}
+
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ctx.EndControls = nil
+		composer.BindDictation(c, services, state, ctx, &actions)
+		ui.Column().Style(s.Size(s.Fill)).Children(func() {
+			composer.View(c, state, ctx, actions)
+		})
+	}, 800, 320)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	if err := tt.Click("Dictate"); err != nil {
+		t.Fatalf("expected dictation control rendered: %v", err)
+	}
+	tt.Frame()
+	if len(dictated) != 1 || dictated[0] != composer.StartDictation {
+		t.Fatalf("expected StartDictation forwarded, got %+v", dictated)
+	}
+
+	state.Draft = "测试完整消息字段"
+	state.Focus()
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if len(sent) != 1 {
+		t.Fatalf("expected 1 sent message, got %d", len(sent))
+	}
+	got := sent[0]
+	if got.Model != "p1/model-a" || got.Effort != "high" || got.Mode != composer.ModePlan || got.Permission != composer.PermissionProjectAccess {
+		t.Fatalf("unexpected message execution fields: %+v", got)
 	}
 }
