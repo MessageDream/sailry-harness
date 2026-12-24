@@ -45,6 +45,23 @@ var (
 	File           = icons.File
 	FileText       = icons.FileText
 	Table          = icons.EditorTable
+	Reload         = icons.Reload
+	Restore        = icons.Restore
+	PanelRight     = icons.PanelRight
+	MessagesSquare = icons.MessagesSquare
+	Quote          = icons.Quote
+	Pin            = icons.Pin
+	Info           = icons.Info
+	ExternalLink   = icons.ExternalLink
+	ArrowRight     = icons.ArrowRight
+	FolderOpen     = icons.FolderOpen
+	Eye            = icons.Eye
+	CheckCheck     = icons.CheckCheck
+	Question       = icons.Question
+	Zap            = icons.Zap
+	CircleDot      = icons.CircleDot
+	Circle         = icons.Circle
+	Archive        = icons.Archive
 	// Scan is the viewfinder glyph, for reading text from a picture (OCR).
 	Scan = icons.ByName("phosphor:scan")
 )

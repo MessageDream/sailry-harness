@@ -41,6 +41,8 @@ func attachmentFileKind(name, media string) conversation.FileKind {
 		return conversation.ImageFile
 	case ".md", ".markdown", ".mdown":
 		return conversation.MarkdownFile
+	case ".txt", ".csv", ".tsv", ".log", ".ini", ".conf", ".cfg", ".env":
+		return conversation.TextFile
 	}
 	if editor.LanguageFor(name) != nil {
 		return conversation.CodeFile
