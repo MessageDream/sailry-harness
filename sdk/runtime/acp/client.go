@@ -63,9 +63,10 @@ var _ runtime.Runtime = (*Client)(nil)
 // session state is protected by Client.mu. Each live turn exclusively owns
 // its session, including creation and any model change before prompting.
 type session struct {
-	id     wire.SessionId
-	config []wire.SessionConfigOption
-	active *turn
+	id        wire.SessionId
+	config    []wire.SessionConfigOption
+	active    *turn
+	toolCalls map[wire.ToolCallId]wire.SessionUpdateToolCall
 }
 
 type turn struct {
@@ -215,6 +216,7 @@ func (c *Client) Run(ctx context.Context, req runtime.Request, emit runtime.Emit
 			}
 		}
 		s.active = nil
+		s.toolCalls = nil
 		cancel()
 		c.mu.Unlock()
 	}()

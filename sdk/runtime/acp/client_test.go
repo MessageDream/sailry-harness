@@ -536,3 +536,60 @@ func TestNewSessionPassesMCPServersSystemMetaAndHTTPMCPCapability(t *testing.T) 
 		t.Fatalf("unexpected Meta: %+v", a.gotReq.Meta)
 	}
 }
+
+func TestRequestPermissionHydratesToolCallContext(t *testing.T) {
+	a := newAgent()
+	var gotReq wire.RequestPermissionRequest
+	opts := Options{
+		Permission: func(_ context.Context, _ string, r wire.RequestPermissionRequest) wire.PermissionOptionId {
+			gotReq = r
+			return "allow_once"
+		},
+	}
+	a.prompt = func(ctx context.Context, p wire.PromptRequest) (wire.PromptResponse, error) {
+		if err := a.conn.SessionUpdate(ctx, wire.SessionNotification{
+			SessionId: p.SessionId,
+			Update: wire.SessionUpdate{
+				ToolCall: &wire.SessionUpdateToolCall{
+					SessionUpdate: "tool_call",
+					ToolCallId:    "tc-hydrate",
+					Title:         "bbh: legal_ping",
+					Status:        wire.ToolCallStatusInProgress,
+					RawInput:      map[string]any{"server": "bbh", "tool": "legal_ping"},
+					Meta:          map[string]any{"is_mcp_tool_call": true},
+				},
+			},
+		}); err != nil {
+			return end, err
+		}
+		resp, err := a.conn.RequestPermission(ctx, wire.RequestPermissionRequest{
+			SessionId: p.SessionId,
+			ToolCall:  wire.ToolCallUpdate{ToolCallId: "tc-hydrate"},
+			Options: []wire.PermissionOption{
+				{OptionId: "allow_once", Name: "Allow", Kind: wire.PermissionOptionKindAllowOnce},
+				{OptionId: "cancel", Name: "Cancel", Kind: wire.PermissionOptionKindRejectOnce},
+			},
+		})
+		if err != nil {
+			return end, err
+		}
+		if resp.Outcome.Selected == nil || resp.Outcome.Selected.OptionId != "allow_once" {
+			return end, errors.New("expected allow_once")
+		}
+		return end, nil
+	}
+	c, ctx := connect(t, a, opts)
+	if err := c.Run(ctx, runtime.Request{SessionID: "local", Text: "check"}, discard); err != nil {
+		t.Fatal(err)
+	}
+	if gotReq.ToolCall.Title == nil || *gotReq.ToolCall.Title != "bbh: legal_ping" {
+		t.Fatalf("expected hydrated Title, got %+v", gotReq.ToolCall.Title)
+	}
+	rawIn, ok := gotReq.ToolCall.RawInput.(map[string]any)
+	if !ok || rawIn["server"] != "bbh" || rawIn["tool"] != "legal_ping" {
+		t.Fatalf("expected hydrated RawInput, got %#v", gotReq.ToolCall.RawInput)
+	}
+	if gotReq.ToolCall.Meta["is_mcp_tool_call"] != true {
+		t.Fatalf("expected hydrated Meta, got %#v", gotReq.ToolCall.Meta)
+	}
+}
