@@ -140,6 +140,10 @@ composer_effort_unavailable: 기본값
 dictation_start: 음성 입력
 turn_reasoning: 추론
 turn_latest: 최신 응답으로 이동
+chat_filter_empty: 불러온 기록에 일치하는 메시지가 없습니다
+chat_filter_messages: 내 메시지 필터링
+chat_filter_previous: 이전 일치 항목
+chat_filter_next: 다음 일치 항목
 chat_navigation: 메시지 탐색
 chat_new: 새 대화
 turn_copy: 응답 복사

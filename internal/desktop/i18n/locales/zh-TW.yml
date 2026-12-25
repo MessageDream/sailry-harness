@@ -140,6 +140,10 @@ composer_effort_unavailable: 預設
 dictation_start: 語音輸入
 turn_reasoning: 思考過程
 turn_latest: 回到最新回覆
+chat_filter_empty: 已載入的記錄中沒有相符的訊息
+chat_filter_messages: 篩選你的訊息
+chat_filter_previous: 上一筆相符結果
+chat_filter_next: 下一筆相符結果
 chat_navigation: 訊息導航
 chat_new: 新建會話
 turn_copy: 複製回覆
