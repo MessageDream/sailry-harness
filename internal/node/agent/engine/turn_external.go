@@ -3,7 +3,10 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 
@@ -14,12 +17,55 @@ import (
 	"lukechampine.com/blake3"
 )
 
+func turnContextFor(inv *store.AgentInvocation) contract.TurnContext {
+	if inv == nil {
+		return contract.TurnContext{}
+	}
+	var projectID protocol.ProjectID
+	if inv.Worktree.Project != nil {
+		projectID = *inv.Worktree.Project
+	}
+	roleID := inv.ExecutingBot()
+	if roleID == (protocol.RoleID{}) {
+		roleID = inv.Turn.Roles.SelectedRole
+	}
+	var origin *protocol.TurnOrigin
+	if inv.Run.TurnOrigin != nil {
+		cp := *inv.Run.TurnOrigin
+		cp.Locales = maps.Clone(inv.Run.TurnOrigin.Locales)
+		origin = &cp
+	}
+	tc := contract.TurnContext{
+		SessionID:    inv.Session.ID,
+		TurnID:       inv.Run.Turn,
+		ProjectID:    projectID,
+		WorktreePath: inv.Worktree.Path,
+		RoleID:       roleID,
+		Model:        inv.Turn.Config.Model,
+		Mode:         inv.Turn.Config.Mode,
+		Permission:   inv.Turn.Config.Permission,
+		TurnOrigin:   origin,
+	}
+	if inv.Provider != nil {
+		tc.ProviderID = inv.Provider.ID
+		tc.ProviderName = inv.Provider.Name
+		if inv.Provider.Preset != nil {
+			tc.ProviderPreset = strings.TrimSpace(inv.Provider.Preset.ID)
+		}
+		if inv.Provider.Binding != nil && *inv.Provider.Binding != nil {
+			tc.ProviderPackage = strings.TrimSpace((*inv.Provider.Binding).Package.Name)
+		}
+	}
+	return tc
+}
+
 func (r *Runtime) matchExternalBackend(ctx context.Context, inv *store.AgentInvocation) contract.TurnBackend {
 	if len(r.externalBackends) == 0 || inv == nil || inv.Run.Kind == protocol.ConversationRunKindCompaction {
 		return nil
 	}
+	tc := turnContextFor(inv)
 	for _, backend := range r.externalBackends {
-		if backend != nil && backend.Match(ctx, inv) {
+		if backend != nil && backend.Match(ctx, tc) {
 			return backend
 		}
 	}
@@ -47,29 +93,51 @@ func (r *Runtime) runExternalTurn(x *execution, backend contract.TurnBackend) er
 			notes = append(notes, t)
 		}
 	}
-	var projectID protocol.ProjectID
-	if inv.Worktree.Project != nil {
-		projectID = *inv.Worktree.Project
-	}
 	speaker := capturedReplySpeaker(inv)
 	var speakerRole *protocol.RoleID
 	if role := inv.GroupChatReplyRole(); role != nil {
 		id := role.ID
 		speakerRole = &id
 	}
-	req := contract.ExternalTurnRequest{
-		Invocation:   inv,
-		SessionID:    inv.Session.ID,
-		TurnID:       inv.Run.Turn,
-		ProjectID:    projectID,
-		WorktreePath: inv.Worktree.Path,
-		Prompt:       inv.Message.Text,
-		Attachments:  inv.Message.Attachments,
-		Mode:         inv.Turn.Config.Mode,
-		Permission:   inv.Turn.Config.Permission,
-		SystemNotes:  notes,
+	allowedAttachments := slices.Clone(inv.Message.Attachments)
+	var readAttachment func(context.Context, protocol.AttachmentID) (protocol.Attachment, []byte, error)
+	if r.attachment != nil && r.attachmentBytes != nil {
+		readAttachment = func(ctx context.Context, id protocol.AttachmentID) (protocol.Attachment, []byte, error) {
+			if !slices.Contains(allowedAttachments, id) {
+				return protocol.Attachment{}, nil, errors.New("attachment not captured for this turn")
+			}
+			meta, found, err := r.attachment(ctx, inv.Run.Turn, id)
+			if err != nil {
+				return protocol.Attachment{}, nil, err
+			}
+			if !found {
+				return protocol.Attachment{}, nil, errors.New("attachment not found")
+			}
+			body, err := r.attachmentBytes(ctx, meta)
+			if err != nil {
+				return protocol.Attachment{}, nil, err
+			}
+			return meta, body, nil
+		}
 	}
-	sink := newExternalTurnSink(r, x, speaker, speakerRole)
+	req := contract.ExternalTurnRequest{
+		Context:        turnContextFor(inv),
+		Prompt:         inv.Message.Text,
+		Attachments:    allowedAttachments,
+		ReadAttachment: readAttachment,
+		SystemPrompt:   r.systemPrompt,
+		SystemNotes:    notes,
+	}
+
+	consumedSteer := make(map[string]bool)
+	if state, err := r.load(x.ctx, inv.Session.ID); err == nil {
+		for _, rec := range state.Records {
+			if rec.Metadata.Runtime != nil && rec.Metadata.Runtime.Steer {
+				consumedSteer[rec.ID] = true
+			}
+		}
+	}
+
 	r.mu.Lock()
 	x.externalBackend = backend
 	r.mu.Unlock()
@@ -78,20 +146,66 @@ func (r *Runtime) runExternalTurn(x *execution, backend contract.TurnBackend) er
 		x.externalBackend = nil
 		r.mu.Unlock()
 	}()
-	execErr := backend.Execute(x.ctx, req, sink)
-	finish := canonical.Completed
-	if x.ctx.Err() != nil {
-		finish = canonical.Interrupted
-	} else if execErr != nil {
-		finish = canonical.Failed
+
+	for {
+		sink := newExternalTurnSink(r, x, speaker, speakerRole)
+		execCtx, endStep := r.beginModelStep(x)
+		execErr := backend.Execute(execCtx, req, sink)
+		endStep()
+
+		if Steered(execCtx) && x.ctx.Err() == nil {
+			if err := sink.flushAssistant(context.WithoutCancel(x.ctx), canonical.Interrupted, nil); err != nil {
+				return wrapTurnStage("external_backend", backend.ID(), err)
+			}
+			joined, err := r.guidance(x)
+			if err != nil {
+				return wrapTurnStage("orchestration", "", err)
+			}
+			if !joined {
+				return nil
+			}
+			state, err := r.load(x.ctx, inv.Session.ID)
+			if err != nil {
+				return wrapTurnStage("history", "", err)
+			}
+			var steerTexts []string
+			for _, rec := range state.Records {
+				if rec.Metadata.Runtime == nil || !rec.Metadata.Runtime.Steer || consumedSteer[rec.ID] {
+					continue
+				}
+				consumedSteer[rec.ID] = true
+				if msg := rec.Message(); msg != nil && msg.Role == canonical.User {
+					for _, blk := range msg.Content {
+						if tc, ok := blk.Data.(*canonical.TextContent); ok && strings.TrimSpace(tc.Text) != "" {
+							steerTexts = append(steerTexts, tc.Text)
+						}
+					}
+				}
+			}
+			if len(steerTexts) == 0 {
+				return nil
+			}
+			req.Prompt = strings.Join(steerTexts, "\n\n")
+			continue
+		}
+
+		finish := canonical.Completed
+		if x.ctx.Err() != nil {
+			finish = canonical.Interrupted
+		} else if execErr != nil {
+			finish = canonical.Failed
+		}
+		if err := sink.flushAssistant(context.WithoutCancel(x.ctx), finish, execErr); err != nil && execErr == nil {
+			execErr = err
+		}
+		if execErr == nil && x.ctx.Err() == nil {
+			_, _ = r.guidance(x)
+		}
+		if execErr != nil {
+			return wrapTurnStage("external_backend", backend.ID(), execErr)
+		}
+		return nil
 	}
-	if err := sink.flushAssistant(context.WithoutCancel(x.ctx), finish, execErr); err != nil && execErr == nil {
-		execErr = err
-	}
-	if execErr != nil {
-		return wrapTurnStage("external_backend", backend.ID(), execErr)
-	}
-	return nil
 }
 
 type externalTurnSink struct {
@@ -316,11 +430,11 @@ func (s *externalTurnSink) Usage(u contract.ExternalUsage) {
 	cacheRead := uint64(max(0, u.CacheReadTokens))
 	s.mu.Lock()
 	s.usage = &canonical.Usage{
-		Input:      &in,
-		Output:     &out,
-		Total:      &total,
-		Reasoning:  &reas,
-		CacheRead:  &cacheRead,
+		Input:     &in,
+		Output:    &out,
+		Total:     &total,
+		Reasoning: &reas,
+		CacheRead: &cacheRead,
 	}
 	s.mu.Unlock()
 }
