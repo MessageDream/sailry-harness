@@ -140,6 +140,10 @@ composer_effort_unavailable: デフォルト
 dictation_start: 音声入力
 turn_reasoning: 推論
 turn_latest: 最近の応答に移動
+chat_filter_empty: 読み込んだ履歴に一致するメッセージはありません
+chat_filter_messages: 自分のメッセージを絞り込む
+chat_filter_previous: 前の一致
+chat_filter_next: 次の一致
 chat_navigation: メッセージナビゲーション
 chat_new: 新しい会話
 turn_copy: コピペ応答

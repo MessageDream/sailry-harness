@@ -15,6 +15,7 @@ import (
 // Layout metrics.
 const (
 	railWidth  = 50
+	railHeader = 44
 	trackPad   = 12 // the rail's left padding, before its track
 	railMin    = theme.ContentWidth + 2*railWidth
 	tickSlot   = 10 // a tick's share of the track at most
@@ -106,7 +107,8 @@ func (u *navigation) children() {
 	size := u.box.Size()
 	ui.Show(func() bool { w := size.Get().Width; return w >= railMin || w == 0 && c.Size().Get().Width >= railMin }, func() {
 		hover := ui.NewSignal(-1)
-		rail := ui.Box().Key("rail").Style(st.Position(st.Absolute), st.Left(0), st.Top(0), st.Bottom(0), st.Width(railWidth)).HitTest(u.hit).Role(ui.RoleSlider).Label(func() string { return i18n.T(c, "chat_navigation") }).Focusable()
+		filterOpen := ui.NewSignal(false)
+		rail := ui.Box().Key("rail").Style(st.Position(st.Absolute), st.Left(0), st.Top(railHeader), st.Bottom(0), st.Width(railWidth)).HitTest(u.hit).Role(ui.RoleSlider).Label(func() string { return i18n.T(c, "chat_navigation") }).Focusable()
 		rail.Value(func() string {
 			l.mount.revision.Get()
 			l.scroll.Y()
@@ -178,7 +180,7 @@ func (u *navigation) children() {
 		}
 		tick := ui.NewMemo(func() preview {
 			i := hover.Get()
-			if i < 0 || kit.TipsHidden(c) {
+			if i < 0 || filterOpen.Get() || kit.TipsHidden(c) {
 				return preview{}
 			}
 			l.mount.revision.Get()
@@ -186,7 +188,7 @@ func (u *navigation) children() {
 			if i >= n {
 				return preview{}
 			}
-			return preview{u.title(i), tickY(size.Get().Height, n, i)}
+			return preview{u.title(i), railHeader + tickY(max(0, size.Get().Height-railHeader), n, i)}
 		})
 		ui.Show(func() bool { return tick.Get().title != "" }, func() {
 			anchor := ui.Box().Key("tick").Style(st.Position(st.Absolute), st.Left(trackPad), st.Dynamic(func() st.Attr {
@@ -199,6 +201,7 @@ func (u *navigation) children() {
 				})).Children(func() { ui.Text(func() string { return tick.Get().title }) })
 			})
 		})
+		u.messageFilter(c, size, filterOpen)
 	})
 }
 
@@ -239,9 +242,11 @@ func (u *navigation) current() int {
 
 // draw records the transcript's size and paints the ticks.
 func (u *navigation) draw(pt *ui.Painter, r ui.Rect) {
-	u.width, u.height = r.W, r.H
+	u.width, u.height = r.W, max(0, r.H-railHeader)
+	r.Y += railHeader
+	r.H = u.height
 	n := len(u.turns())
-	if !u.wide() || n == 0 {
+	if !u.wide() || n == 0 || r.H == 0 {
 		return
 	}
 	cur := u.current()

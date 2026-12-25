@@ -140,6 +140,10 @@ composer_effort_unavailable: По умолчанию
 dictation_start: Голосовой ввод
 turn_reasoning: Обоснование
 turn_latest: Перейти к последнему ответу
+chat_filter_empty: В загруженной истории нет подходящих сообщений
+chat_filter_messages: Фильтровать свои сообщения
+chat_filter_previous: Предыдущее совпадение
+chat_filter_next: Следующее совпадение
 chat_navigation: Навигация сообщений
 chat_new: Новый разговор
 turn_copy: Копия ответа

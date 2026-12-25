@@ -488,7 +488,7 @@ func DockedSlot(c *ui.Context, s *State, slot, id string, turns []Turn, sess *Se
 
 func docked(c *ui.Context, s *State, slot, id string, turns []Turn, sess *Session, actions Actions, below func()) {
 	m := &sessionMount{slot: slot, transcriptFrame: transcriptFrame{state: s, c: c, id: id, turns: turns, session: sess, actions: actions, aside: s.Aside},
-		revision: ui.NewSignal(uint64(0)), searchRevision: ui.NewSignal(uint64(0)), rail: ui.NewSignal[*transcriptList](nil)}
+		revision: ui.NewSignal(uint64(0)), searchRevision: ui.NewSignal(uint64(0)), navigationInput: ui.NewSignal(""), rail: ui.NewSignal[*transcriptList](nil)}
 	s.mounts[m] = struct{}{}
 	s.navigated = m
 	ui.OnCleanup(func() {
@@ -964,7 +964,17 @@ func (s *State) turn(c *ui.Context, session string, i int, t *Turn, n int, sess 
 					for _, file := range input.Files {
 						message.Files = append(message.Files, t.Files[file])
 					}
-					ui.Column().Key(inputIndex).Style(st.Width(st.Fill)).Children(func() {
+					bubble := ui.Column().Key(inputIndex).Style(st.Width(st.Fill))
+					if cache := s.cache; cache != nil && cache.mount != nil && cache.mount.navigationInput != nil && input.ID != "" {
+						target := cache.mount.navigationInput
+						ui.Watch(func() bool { return target.Get() == input.ID }, func(reveal, _ bool) {
+							if reveal {
+								target.Set("")
+								bubble.ScrollIntoView(ui.ScrollIntoViewOptions{Align: st.Start, NearestContainer: true})
+							}
+						})
+					}
+					bubble.Children(func() {
 						s.user(c, session, sess, &message, marks, actions)
 					})
 					if marks != nil {

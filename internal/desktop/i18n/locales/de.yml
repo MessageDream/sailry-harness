@@ -140,6 +140,10 @@ composer_effort_unavailable: Standard
 dictation_start: Spracheingabe
 turn_reasoning: Denkaufwand
 turn_latest: Springe zur letzten Antwort
+chat_filter_empty: Keine passenden Nachrichten im geladenen Verlauf
+chat_filter_messages: Eigene Nachrichten filtern
+chat_filter_previous: Vorheriger Treffer
+chat_filter_next: Nächster Treffer
 chat_navigation: Nachrichtennavigation
 chat_new: Neue Unterhaltung
 turn_copy: Antwort kopieren

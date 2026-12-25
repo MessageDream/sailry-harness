@@ -140,6 +140,10 @@ composer_effort_unavailable: Padrão
 dictation_start: Entrada de voz
 turn_reasoning: Raciocínio
 turn_latest: Ir para a resposta mais recente
+chat_filter_empty: Nenhuma mensagem correspondente no histórico carregado
+chat_filter_messages: Filtrar suas mensagens
+chat_filter_previous: Correspondência anterior
+chat_filter_next: Próxima correspondência
 chat_navigation: Navegação da mensagem
 chat_new: Criar nova conversa
 turn_copy: Copiar a resposta

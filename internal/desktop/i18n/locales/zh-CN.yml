@@ -140,6 +140,10 @@ composer_effort_unavailable: 默认
 dictation_start: 语音输入
 turn_reasoning: 思考过程
 turn_latest: 回到最新回复
+chat_filter_empty: 已加载的记录中没有匹配的消息
+chat_filter_messages: 筛选你的消息
+chat_filter_previous: 上一条匹配
+chat_filter_next: 下一条匹配
 chat_navigation: 消息导航
 chat_new: 新建会话
 turn_copy: 复制回复
