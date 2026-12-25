@@ -47,11 +47,12 @@ type sessionMount struct {
 	stream       *mountedStream
 	invalidation uint64
 	transcriptFrame
-	slot           string
-	revision       *ui.Signal[uint64]
-	searchRevision *ui.Signal[uint64]
-	rail           *ui.Signal[*transcriptList]
-	disclosures    map[string]*rowDisclosure
+	slot            string
+	revision        *ui.Signal[uint64]
+	searchRevision  *ui.Signal[uint64]
+	navigationInput *ui.Signal[string]
+	rail            *ui.Signal[*transcriptList]
+	disclosures     map[string]*rowDisclosure
 }
 
 // A mounted streaming cell is independent of the row owner. In particular,

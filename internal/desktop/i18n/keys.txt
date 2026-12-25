@@ -147,6 +147,10 @@ composer_effort_unavailable
 dictation_start
 turn_reasoning
 turn_latest
+chat_filter_empty
+chat_filter_messages
+chat_filter_previous
+chat_filter_next
 chat_navigation
 chat_new
 turn_copy
