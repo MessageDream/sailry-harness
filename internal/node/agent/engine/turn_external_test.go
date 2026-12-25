@@ -154,3 +154,60 @@ func TestExternalTurnBackendSteerAndCancel(t *testing.T) {
 	f.r.GuideCommittedWithText(protocol.QueuedTurn{Session: f.session.ID}, turn, "pivot")
 	f.waitRun(turn, protocol.ConversationStatusCompleted)
 }
+
+func TestExternalTurnBackendRequestPermissionBridgesApproval(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		decision string
+		wantOpt  string
+	}{
+		{name: "approve", decision: "approve", wantOpt: "allow-1"},
+		{name: "deny", decision: "deny", wantOpt: "reject-1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t, &scriptedModel{})
+			gotOpt := make(chan string, 1)
+			backend := &fakeTurnBackend{
+				id: "perm-ext",
+				execute: func(ctx context.Context, _ contract.ExternalTurnRequest, sink contract.TurnSink) error {
+					dec, err := sink.RequestPermission(ctx, contract.ExternalPermissionRequest{
+						CallID:    "perm-call-1",
+						ToolName:  "bash",
+						Title:     "Run external tool",
+						Kind:      "execute",
+						Arguments: json.RawMessage(`{"cmd":"echo hi"}`),
+						Options: []contract.ExternalPermissionOption{
+							{ID: "allow-1", Label: "Allow", Kind: "allow_once"},
+							{ID: "reject-1", Label: "Deny", Kind: "reject_once"},
+						},
+					})
+					if err != nil {
+						return err
+					}
+					gotOpt <- dec.OptionID
+					return nil
+				},
+			}
+			f.r.externalBackends = []contract.TurnBackend{backend}
+			turn := f.submit("run tool")
+			f.start()
+			approval := f.waitingApproval()
+			f.command("resolve_approval", &protocol.CommandResolveApprovalPayload{
+				Session:  f.session.ID,
+				Approval: approval.ID,
+				Decision: protocol.ConversationDecision{Kind: tc.decision},
+			})
+			f.waitRun(turn, protocol.ConversationStatusCompleted)
+			select {
+			case got := <-gotOpt:
+				if got != tc.wantOpt {
+					t.Fatalf("decision option = %q, want %q", got, tc.wantOpt)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for permission result")
+			}
+		})
+	}
+}

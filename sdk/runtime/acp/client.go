@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -143,6 +144,14 @@ func (c *Client) SupportsHTTPMCP() bool {
 	return c.supportsHTTPMCP
 }
 
+// SetMCPServers updates the MCP server definitions passed on subsequent new
+// remote sessions, letting hosts inspect SupportsHTTPMCP after New before Run.
+func (c *Client) SetMCPServers(servers []wire.McpServer) {
+	c.mu.Lock()
+	c.opts.MCPServers = slices.Clone(servers)
+	c.mu.Unlock()
+}
+
 // Close interrupts live turns and releases the transport exactly once.
 func (c *Client) Close() error {
 	c.once.Do(func() {
@@ -267,11 +276,14 @@ func (c *Client) prompt(t *turn, s *session, req runtime.Request) (wire.PromptRe
 		return zero, err
 	}
 	if s.id == "" {
-		mcpServers := c.opts.MCPServers
+		c.mu.Lock()
+		mcpServers := slices.Clone(c.opts.MCPServers)
+		sysMeta := c.opts.SystemMeta
+		c.mu.Unlock()
 		if mcpServers == nil {
 			mcpServers = []wire.McpServer{}
 		}
-		newSession, err := c.conn.NewSession(t.ctx, wire.NewSessionRequest{Cwd: c.opts.Cwd, McpServers: mcpServers, Meta: c.opts.SystemMeta})
+		newSession, err := c.conn.NewSession(t.ctx, wire.NewSessionRequest{Cwd: c.opts.Cwd, McpServers: mcpServers, Meta: sysMeta})
 		if err != nil {
 			return zero, err
 		}

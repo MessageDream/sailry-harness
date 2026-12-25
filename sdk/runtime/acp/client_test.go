@@ -517,7 +517,7 @@ func TestNewSessionPassesMCPServersSystemMetaAndHTTPMCPCapability(t *testing.T) 
 		},
 	}}
 	meta := map[string]any{"systemPrompt": "test instructions"}
-	c, err := New(ctx, host, Options{Cwd: "/example", MCPServers: servers, SystemMeta: meta})
+	c, err := New(ctx, host, Options{Cwd: "/example", SystemMeta: meta})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -525,6 +525,7 @@ func TestNewSessionPassesMCPServersSystemMetaAndHTTPMCPCapability(t *testing.T) 
 	if !c.SupportsHTTPMCP() {
 		t.Fatal("expected SupportsHTTPMCP() == true")
 	}
+	c.SetMCPServers(servers)
 	if err := c.Run(ctx, runtime.Request{SessionID: "local", Text: "hi"}, discard); err != nil {
 		t.Fatal(err)
 	}
