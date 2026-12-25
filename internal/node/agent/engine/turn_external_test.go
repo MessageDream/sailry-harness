@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sailry/sailry-harness/internal/node/contract"
+	"github.com/sailry/sailry-harness/internal/node/store"
 	"github.com/sailry/sailry-harness/internal/protocol"
 )
 
@@ -307,4 +308,56 @@ func TestExternalTurnBackendRequestPermissionBridgesApproval(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestExternalTurnBackendOpenModelIsLazy(t *testing.T) {
+	t.Parallel()
+	t.Run("unused does not call authorizeProvider", func(t *testing.T) {
+		f := newFixture(t, &scriptedModel{})
+		var authCalls atomic.Int32
+		f.r.authorizeProvider = func(context.Context, *store.AgentInvocation) error {
+			authCalls.Add(1)
+			return errors.New("should not authorize")
+		}
+		f.r.externalBackends = []contract.TurnBackend{&fakeTurnBackend{
+			id: "ignore-model",
+			execute: func(_ context.Context, req contract.ExternalTurnRequest, sink contract.TurnSink) error {
+				if req.OpenModel == nil {
+					return errors.New("expected OpenModel hook")
+				}
+				return sink.TextDelta("ok")
+			},
+		}}
+		turn := f.submit("hi")
+		f.start()
+		f.waitRun(turn, protocol.ConversationStatusCompleted)
+		if authCalls.Load() != 0 {
+			t.Fatalf("expected 0 authorizeProvider calls, got %d", authCalls.Load())
+		}
+	})
+
+	t.Run("called resolves configured language model", func(t *testing.T) {
+		f := newFixture(t, &scriptedModel{})
+		var resolved atomic.Bool
+		f.r.externalBackends = []contract.TurnBackend{&fakeTurnBackend{
+			id: "use-model",
+			execute: func(ctx context.Context, req contract.ExternalTurnRequest, sink contract.TurnSink) error {
+				lm, err := req.OpenModel(ctx)
+				if err != nil {
+					return err
+				}
+				if lm == nil {
+					return errors.New("expected non-nil language model")
+				}
+				resolved.Store(true)
+				return sink.TextDelta("ok")
+			},
+		}}
+		turn := f.submit("hi")
+		f.start()
+		f.waitRun(turn, protocol.ConversationStatusCompleted)
+		if !resolved.Load() {
+			t.Fatal("expected OpenModel to resolve language model")
+		}
+	})
 }

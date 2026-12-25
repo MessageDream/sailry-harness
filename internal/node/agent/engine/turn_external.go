@@ -10,7 +10,9 @@ import (
 	"strings"
 	"sync"
 
+	"charm.land/fantasy"
 	"github.com/sailry/sailry-harness/internal/node/agent/canonical"
+	"github.com/sailry/sailry-harness/internal/node/agent/model"
 	"github.com/sailry/sailry-harness/internal/node/contract"
 	"github.com/sailry/sailry-harness/internal/node/store"
 	"github.com/sailry/sailry-harness/internal/protocol"
@@ -120,11 +122,32 @@ func (r *Runtime) runExternalTurn(x *execution, backend contract.TurnBackend) er
 			return meta, body, nil
 		}
 	}
+	openModel := func(ctx context.Context) (fantasy.LanguageModel, error) {
+		if r.authorizeProvider != nil {
+			if err := r.authorizeProvider(ctx, inv); err != nil {
+				return nil, err
+			}
+		}
+		if inv.AuthorizationFailure != nil {
+			return nil, inv.AuthorizationFailure
+		}
+		if inv.Provider == nil {
+			return nil, &protocol.Fault{Code: protocol.ErrorCodeNotConfigured, Message: "captured model provider is unavailable"}
+		}
+		binding, err := model.Capture(*inv.Provider, inv.Turn.Config, inv.Secret, inv.Session.ID)
+		if err != nil {
+			return nil, err
+		}
+		binding.Turn = inv.Turn.ID
+		binding.Discussion = inv.Session.IsSailryBotDiscussion()
+		return r.model(ctx, binding)
+	}
 	req := contract.ExternalTurnRequest{
 		Context:        turnContextFor(inv),
 		Prompt:         inv.Message.Text,
 		Attachments:    allowedAttachments,
 		ReadAttachment: readAttachment,
+		OpenModel:      openModel,
 		SystemPrompt:   r.systemPrompt,
 		SystemNotes:    notes,
 	}

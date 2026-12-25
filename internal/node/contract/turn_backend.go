@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"charm.land/fantasy"
 	"github.com/sailry/sailry-harness/internal/protocol"
 )
 
@@ -50,8 +51,11 @@ type ExternalTurnRequest struct {
 	Prompt         string
 	Attachments    []protocol.AttachmentID
 	ReadAttachment func(ctx context.Context, id protocol.AttachmentID) (protocol.Attachment, []byte, error)
-	SystemPrompt   string
-	SystemNotes    []string
+	// OpenModel lazily opens the session's configured LanguageModel without
+	// exposing raw provider credentials to external backends.
+	OpenModel    func(ctx context.Context) (fantasy.LanguageModel, error)
+	SystemPrompt string
+	SystemNotes  []string
 }
 
 // TurnSink receives ordered output, tool lifecycle updates, usage metrics,
