@@ -369,7 +369,7 @@ func (s *State) bindTranscript(m *sessionMount) *transcriptList {
 		}
 		l.layout, l.frame, l.mount, l.olderMarker, l.scroll = TranscriptPosition{}, transcriptFrame{}, nil, ui.Element{}, nil
 		if l.nav != nil {
-			l.nav.c, l.nav.transcript = nil, nil
+			l.nav.clear()
 		}
 		if m.rail.Peek() == l {
 			m.rail.Set(nil)

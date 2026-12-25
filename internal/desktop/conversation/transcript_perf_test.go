@@ -135,11 +135,16 @@ func BenchmarkTranscriptMount(b *testing.B) {
 }
 
 func BenchmarkTranscriptRail(b *testing.B) {
-	l := &transcriptList{}
+	l := &transcriptList{
+		mount:  &sessionMount{revision: ui.NewSignal(uint64(0))},
+		scroll: ui.NewScrollState(),
+	}
 	l.frame.turns = transcriptHistory(10000)
-	u := navigation{transcript: l, hover: 5000, active: 9000, muted: st.RGB(128, 128, 128)}
+	u := navigation{}
 	tt := ui.NewTester(func() {
-		ui.Box().Style(st.Size(st.Fill)).Draw(u.draw)
+		ui.Box().Style(st.Size(st.Fill)).Children(func() {
+			u.view(ui.Current(), l)
+		})
 	}, 1200, 640)
 	b.ReportAllocs()
 	for b.Loop() {
