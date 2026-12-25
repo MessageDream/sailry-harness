@@ -488,3 +488,50 @@ func TestRemoteConfigChangeAppliesToNextTurn(t *testing.T) {
 		t.Fatalf("remote selection ignored: %v", err)
 	}
 }
+
+type mcpCapturingAgent struct {
+	agent
+	gotReq wire.NewSessionRequest
+}
+
+func (a *mcpCapturingAgent) NewSession(_ context.Context, p wire.NewSessionRequest) (wire.NewSessionResponse, error) {
+	a.gotReq = p
+	n := a.sessions.Add(1)
+	return wire.NewSessionResponse{SessionId: wire.SessionId(fmt.Sprintf("r%d", n)), ConfigOptions: models("fast")}, nil
+}
+
+func TestNewSessionPassesMCPServersSystemMetaAndHTTPMCPCapability(t *testing.T) {
+	a := &mcpCapturingAgent{agent: *newAgent()}
+	a.init.AgentCapabilities.McpCapabilities.Http = true
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	t.Cleanup(cancel)
+	host, peer := net.Pipe()
+	t.Cleanup(func() { _ = peer.Close() })
+	a.conn = wire.NewAgentSideConnection(a, peer, peer)
+	servers := []wire.McpServer{{
+		Http: &wire.McpServerHttpInline{
+			Type:    "http",
+			Name:    "bbh",
+			Url:     "http://127.0.0.1:12345/mcp",
+			Headers: []wire.HttpHeader{{Name: "Authorization", Value: "Bearer tok"}},
+		},
+	}}
+	meta := map[string]any{"systemPrompt": "test instructions"}
+	c, err := New(ctx, host, Options{Cwd: "/example", MCPServers: servers, SystemMeta: meta})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	if !c.SupportsHTTPMCP() {
+		t.Fatal("expected SupportsHTTPMCP() == true")
+	}
+	if err := c.Run(ctx, runtime.Request{SessionID: "local", Text: "hi"}, discard); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.gotReq.McpServers) != 1 || a.gotReq.McpServers[0].Http == nil || a.gotReq.McpServers[0].Http.Name != "bbh" {
+		t.Fatalf("unexpected McpServers: %+v", a.gotReq.McpServers)
+	}
+	if got := a.gotReq.Meta["systemPrompt"]; got != "test instructions" {
+		t.Fatalf("unexpected Meta: %+v", a.gotReq.Meta)
+	}
+}
