@@ -353,9 +353,9 @@ func Navigation(c *ui.Context, s *State) {
 		if l == nil {
 			return
 		}
-		u := &navigation{hover: -1, went: -1}
+		u := &navigation{}
 		l.nav = u
-		ui.OnCleanup(func() { u.c, u.transcript = nil, nil })
+		ui.OnCleanup(u.clear)
 		u.view(c, l)
 	})
 }
