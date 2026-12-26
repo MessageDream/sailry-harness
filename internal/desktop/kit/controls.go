@@ -230,11 +230,10 @@ func (t Tone) color(p *theme.Palette) style.Color {
 
 // Tag is a small pill in the emphasis color. Numeric counts use tabular figures.
 func Tag(c *ui.Context, text string) ui.Element {
-	tag := Badge(c, text, Info)
 	if digits := strings.TrimSuffix(text, "+"); digits != "" && strings.Trim(digits, "0123456789") == "" {
-		tag.Style(style.FontSize(CountFont), style.FontFeatures("tnum"), style.Padding(1, 5))
+		return badgeElement(c, text, Info, CountFont, 1, 5, style.FontFeatures("tnum"))
 	}
-	return tag
+	return Badge(c, text, Info)
 }
 
 func badgeColors(col style.Color) style.Attr {
@@ -243,8 +242,7 @@ func badgeColors(col style.Color) style.Attr {
 
 // Badge is a Tag in a tone, on a 12% tint of that color.
 func Badge(c *ui.Context, text string, tone Tone) ui.Element {
-	return ui.Text(text).Style(style.FontSize(BadgeFont), style.SingleLine(true), style.Padding(2, 7), style.Radius(999),
-		style.Dynamic(func() style.Attr { return badgeColors(tone.color(theme.Of(c))) }))
+	return badgeElement(c, text, tone, BadgeFont, 2, 7)
 }
 
 // Tags shows individual facts without separators.
