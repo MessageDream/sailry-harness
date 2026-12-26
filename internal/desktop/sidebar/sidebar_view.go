@@ -304,6 +304,19 @@ func (s *State) directoryProjectRow(c *ui.Context, current func() *viewmodel.Pro
 			}
 		},
 	}
+	if s.ProjectRowLeading != nil {
+		row.Leading = func(c *ui.Context) {
+			proj := current()
+			if s.ProjectRowLeading(c, proj) {
+				return
+			}
+			icon := proj.Icon
+			if icon == "" {
+				icon = "folder"
+			}
+			kit.ProjectGlyph(c, proj.Icon, proj.Color, 18).Label(func() string { return i18n.T(c, "project_icon_"+icon) })
+		}
+	}
 	// Contributions render in their own scope. Changes to an accessible
 	// description update the project button, not every shell refresh.
 	badge := ui.NewSignal("")

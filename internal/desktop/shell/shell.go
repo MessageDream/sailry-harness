@@ -677,10 +677,20 @@ func (a *App) syncSidebar() {
 	a.Sidebar.Sections, a.Sidebar.NewSessionEntries = a.sidebarSections, a.newSessionEntries
 	a.Sidebar.SessionMenuActions = a.sessionMenuActions
 	a.Sidebar.ProjectMenuActions = a.projectMenuActions
+	a.Sidebar.ProjectRowLeading = nil
 	a.Sidebar.ProjectRowBadge = nil
 	for _, page := range a.nativePages {
-		if a.nativeWindowBindings[page.Page].ProjectRowBadge != nil && (!a.DemoOn() || page.SupportsDemo) {
+		if a.DemoOn() && !page.SupportsDemo {
+			continue
+		}
+		binding := a.nativeWindowBindings[page.Page]
+		if a.Sidebar.ProjectRowLeading == nil && binding.ProjectRowLeading != nil {
+			a.Sidebar.ProjectRowLeading = a.projectRowLeading
+		}
+		if a.Sidebar.ProjectRowBadge == nil && binding.ProjectRowBadge != nil {
 			a.Sidebar.ProjectRowBadge = a.projectRowBadge
+		}
+		if a.Sidebar.ProjectRowLeading != nil && a.Sidebar.ProjectRowBadge != nil {
 			break
 		}
 	}

@@ -45,6 +45,7 @@ var (
 	WithProjectMentions       = botdesktop.WithProjectMentions
 	WithSidebarEmbed          = botdesktop.WithSidebarEmbed
 	WithSidebarSection        = botdesktop.WithSidebarSection
+	WithSidebarAvatarSize     = botdesktop.WithSidebarAvatarSize
 	WithWelcomeTargets        = botdesktop.WithWelcomeTargets
 	WithSidebarItemDecorator  = botdesktop.WithSidebarItemDecorator
 	WithCreateMenuItems       = botdesktop.WithCreateMenuItems

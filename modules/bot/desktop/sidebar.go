@@ -237,8 +237,12 @@ func (p *controller) sidebarSections(c *ui.Context) []shell.SidebarSection {
 		rows[i] = cache.row
 		avatar := ContactView{ID: ct.ID, Kind: ct.Kind, Icon: ct.Icon, MemberAvatars: ct.MemberAvatars}
 		// Preserve running animations across unrelated provider snapshots.
-		rows[i].LeadingKey = fmt.Sprintf("%q:%q:%q:%q:%d", avatar.ID, avatar.Kind, avatar.Icon, avatar.MemberAvatars, motion)
-		rows[i].Leading = func(c *ui.Context) { renderContactAvatar(c, avatar, 24, motion) }
+		avatarSize := p.cfg.sidebarAvatarSize
+		if avatarSize <= 0 {
+			avatarSize = 24
+		}
+		rows[i].LeadingKey = fmt.Sprintf("%q:%q:%q:%q:%d:%.0f", avatar.ID, avatar.Kind, avatar.Icon, avatar.MemberAvatars, motion, avatarSize)
+		rows[i].Leading = func(c *ui.Context) { renderContactAvatar(c, avatar, avatarSize, motion) }
 		rows[i].Trailing = trailing
 		// A decorator can capture data beyond the built-in indicator.
 		if trailing != nil && badge.Trailing == nil {

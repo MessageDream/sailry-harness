@@ -443,6 +443,7 @@ type SidebarProjectRow struct {
 	Menu                    func(*ui.Menu)
 	Badge                   func() string // draws a mark and supplies the default accessible description
 	Description             func() string // optional live description, also while the badge is hidden under the pointer
+	Leading                 func(*ui.Context)
 	Trailing                func(hovered bool)
 }
 
@@ -454,11 +455,15 @@ func (r SidebarProjectRow) Draw(c *ui.Context, children func()) {
 	group.Children(func() {
 		b, parts, hovered := sidebarParent(c, r.Title, r.Open, r.Selected, true, children != nil, r.Select, r.Menu)
 		b.Children(func() {
-			icon := r.Icon
-			if icon == "" {
-				icon = "folder"
+			if r.Leading != nil {
+				r.Leading(c)
+			} else {
+				icon := r.Icon
+				if icon == "" {
+					icon = "folder"
+				}
+				ProjectGlyph(c, r.Icon, r.Color, 18).Label(func() string { return i18n.T(c, "project_icon_"+icon) })
 			}
-			ProjectGlyph(c, r.Icon, r.Color, 18).Label(func() string { return i18n.T(c, "project_icon_"+icon) })
 			Level(c, ui.Text(r.Title).Style(s.FontSize(RowFont), s.SingleLine(true), s.Ellipsis("…"), s.Grow(1), s.Shrink(1), s.MinWidth(0)), RowFont, r.Title)
 			if r.Trailing != nil {
 				ui.DynamicOn(hovered.Get, r.Trailing)

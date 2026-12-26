@@ -250,6 +250,9 @@ type WindowBinding struct {
 	SidebarSections   func(*ui.Context) []SidebarSection
 	NewSessionEntries func(*ui.Context) []NewSessionEntry
 	SessionMenuEntry  func(*ui.Context, sidebar.SessionMenuTarget) sidebar.SessionMenuEntry
+	// ProjectRowLeading optionally replaces the project row's default leading
+	// glyph. Return true when custom artwork was drawn.
+	ProjectRowLeading func(*ui.Context, *viewmodel.Project) bool
 	// ProjectRowBadge draws at the project row's end, giving way to its
 	// actions under the pointer, and may describe its
 	// decoration to assistive technology on the enclosing project row.
@@ -341,6 +344,18 @@ func (a *App) sidebarSections(c *ui.Context) []SidebarSection {
 		}
 	}
 	return out
+}
+
+func (a *App) projectRowLeading(c *ui.Context, project *viewmodel.Project) bool {
+	for _, page := range a.nativePages {
+		binding := a.nativeWindowBindings[page.Page]
+		if binding.ProjectRowLeading != nil && (!a.DemoOn() || page.SupportsDemo) {
+			if binding.ProjectRowLeading(c, project) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (a *App) projectRowBadge(c *ui.Context, project *viewmodel.Project) string {

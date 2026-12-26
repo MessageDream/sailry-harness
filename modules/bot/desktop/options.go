@@ -161,6 +161,7 @@ type config struct {
 	sidebarSection        bool
 	welcomeTargets        *bool
 	sidebarLimit          int
+	sidebarAvatarSize     float32
 	sidebarDecorators     []SidebarItemDecorator
 	createMenuItems       []CreateMenuContributor
 	headerActions         []HeaderActionContributor
@@ -222,6 +223,14 @@ func WithSidebarSection(limit int) Option {
 			limit = 5
 		}
 		c.sidebarLimit = limit
+	}
+}
+
+// WithSidebarAvatarSize sets the leading avatar size in pixels for Bot/Group
+// sidebar rows. Zero or negative values keep the default 24 DIP size.
+func WithSidebarAvatarSize(size float32) Option {
+	return func(c *config) {
+		c.sidebarAvatarSize = size
 	}
 }
 
