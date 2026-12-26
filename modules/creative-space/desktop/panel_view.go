@@ -12,7 +12,11 @@ import (
 )
 
 func (w *workspace) renderPanel(c *ui.Context) {
-	ui.DynamicOn(w.boardKey, func(key boardKey) {
+	w.renderPanelWithKey(c, w.sidebarBoardKey)
+}
+
+func (w *workspace) renderPanelWithKey(c *ui.Context, target func() boardKey) {
+	ui.DynamicOn(target, func(key boardKey) {
 		p := key.project
 		if key.demo {
 			return

@@ -49,6 +49,10 @@ func newPanelAppWithProfile(t *testing.T, node protocol.NodeID, dir string, proj
 	var assembly shell.Assembly
 	assembly.EnableProjects = true
 	Register(&assembly)
+	return panelAppWithAssembly(t, node, dir, assembly, projects...)
+}
+
+func panelAppWithAssembly(t *testing.T, node protocol.NodeID, dir string, assembly shell.Assembly, projects ...*viewmodel.Project) *panelFixture {
 	app := shell.NewLiveWithAssembly(&viewmodel.Data{Projects: projects, Workspace: &viewmodel.Workspace{}}, assembly)
 	posts := make(chan func(*ui.Context), 16)
 	calls := make(chan panelCall, 16)

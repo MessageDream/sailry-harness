@@ -243,7 +243,7 @@ func (w *workspace) list(c *ui.Context, panel bool) {
 							func() {
 								defer w.publish()
 								p.open(r.item)
-								if panel {
+								if panel && !w.moduleCanvasVisible() {
 									w.dock(c, p)
 								}
 							},

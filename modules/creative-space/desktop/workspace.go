@@ -26,6 +26,7 @@ type workspace struct {
 	previews        previewCache
 	projects        map[scope]*projectState
 	current         *projectState
+	moduleCanvas    ui.Element
 	chosen          scope
 	locate          *outputLocation
 	unsubscribe     func()
@@ -159,7 +160,7 @@ func (w *workspace) sync() {
 		}
 	}()
 	page := w.visible != nil && w.visible()
-	panel := (w.app.Page == native.ConversationPage || w.app.IsModulePanelPage()) && w.app.PanelOpen && w.app.Panel.Active.Kind == panelKind && !w.app.DemoOn()
+	target, panel := w.canvasTarget()
 	if !page && !panel {
 		w.previews.close()
 		w.stopWatching()
@@ -174,7 +175,7 @@ func (w *workspace) sync() {
 	var name string
 	var offline bool
 	if panel && !page {
-		key, name, offline = w.panelBinding(w.app.Panel.Active)
+		key, name, offline = w.panelBinding(target)
 	} else if w.app.Data != nil && w.app.Sidebar != nil {
 		pr := w.app.Data.ProjectOf(w.app.Sidebar.Selected)
 		if w.chosen.project != "" {
