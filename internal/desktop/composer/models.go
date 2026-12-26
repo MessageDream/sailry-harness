@@ -847,6 +847,11 @@ func (s *State) modelChip(c *ui.Context, ctx *Context, actions Actions) {
 			s.openUnifiedPicker(Model{}, "")
 			return
 		}
+		if !s.picker && ctx.ModelPickerHooks != nil && ctx.ModelPickerHooks.OpenPickerDirectly && team == nil && unscopedRole == nil {
+			s.picker = true
+			s.openUnifiedPicker(m, "")
+			return
+		}
 		s.picker, s.layer = !s.picker, layerMain
 	})
 	s.modelPopover(c, chip, ctx, actions)
@@ -1650,6 +1655,10 @@ func (s *modelPanel) modelPicker(c *ui.Context, ctx *Context, models []Model, ch
 				}
 				if m.ID == current.Peek().Model && s.nativeLongTask(ctx, m) {
 					if close {
+						if ctx.ModelPickerHooks != nil && ctx.ModelPickerHooks.OpenPickerDirectly {
+							s.close()
+							return
+						}
 						s.layer, s.switchingExecution = layerMain, false
 					}
 					return
@@ -1661,6 +1670,9 @@ func (s *modelPanel) modelPicker(c *ui.Context, ctx *Context, models []Model, ch
 					}
 				}
 				s.pick(ctx, m, idx, choice, onSave, close)
+				if close && ctx.ModelPickerHooks != nil && ctx.ModelPickerHooks.OpenPickerDirectly {
+					s.close()
+				}
 				return
 			}
 		},

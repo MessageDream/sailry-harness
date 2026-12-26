@@ -237,3 +237,64 @@ func TestModelChipRenderChipLeadingHook(t *testing.T) {
 		t.Fatalf("fallback hook: hasCustom=%v hasBadge=%v, want false/true", hasCustom, hasBadge)
 	}
 }
+
+func TestModelChipOpenPickerDirectlyHook(t *testing.T) {
+	uitest.Parallel(t)
+
+	// With OpenPickerDirectly: true, clicking the chip opens layerModels directly
+	// and a final pick (close=true) dismisses the popover.
+	stDirect := New("m1")
+	ctxDirect := &Context{
+		Models: []Model{{ID: "m1", Name: "Model One", Provider: "OpenAI"}},
+		ModelPickerHooks: &kit.ModelPickerHooks{
+			OpenPickerDirectly: true,
+		},
+	}
+	ttDirect := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Dynamic(func() { stDirect.modelChip(c, ctxDirect, nil) })
+	}, 480, 360)
+	ttDirect.SetLocale("en")
+	ttDirect.Frame()
+
+	chip, ok := ttDirect.AccessByRole(ui.RoleButton, "Model and effort: Model One")
+	if !ok {
+		t.Fatalf("expected model chip button, got texts=%v", ttDirect.Texts())
+	}
+	ttDirect.ClickAt(chip.Bounds.Center())
+	ttDirect.Frame()
+	if !stDirect.picker || stDirect.layer != layerModels {
+		t.Fatalf("OpenPickerDirectly click: picker=%v layer=%v, want true/layerModels", stDirect.picker, stDirect.layer)
+	}
+	row, ok := ttDirect.AccessByRole(ui.RoleListItem, "Model One")
+	if !ok {
+		t.Fatalf("expected model option in unified picker, got texts=%v", ttDirect.Texts())
+	}
+	ttDirect.ClickAt(row.Bounds.Center())
+	ttDirect.Frame()
+	if stDirect.picker {
+		t.Fatalf("expected selecting model with close=true to dismiss popover, picker=%v layer=%v", stDirect.picker, stDirect.layer)
+	}
+
+	// Default OpenPickerDirectly: false still opens layerMain.
+	stDefault := New("m1")
+	ctxDefault := &Context{
+		Models: []Model{{ID: "m1", Name: "Model One", Provider: "OpenAI"}},
+	}
+	ttDefault := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Dynamic(func() { stDefault.modelChip(c, ctxDefault, nil) })
+	}, 480, 360)
+	ttDefault.SetLocale("en")
+	ttDefault.Frame()
+
+	chipDef, ok := ttDefault.AccessByRole(ui.RoleButton, "Model and effort: Model One")
+	if !ok {
+		t.Fatalf("expected default model chip button, got texts=%v", ttDefault.Texts())
+	}
+	ttDefault.ClickAt(chipDef.Bounds.Center())
+	ttDefault.Frame()
+	if !stDefault.picker || stDefault.layer != layerMain {
+		t.Fatalf("default click: picker=%v layer=%v, want true/layerMain", stDefault.picker, stDefault.layer)
+	}
+}

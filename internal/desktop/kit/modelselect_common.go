@@ -123,6 +123,10 @@ type ModelPickerHooks struct {
 	// RenderChipLeading optionally draws a custom leading icon on the composer
 	// model pill instead of the default provider initials badge (return true if drawn).
 	RenderChipLeading func(c *ui.Context, model ModelOption) bool
+	// OpenPickerDirectly opens the unified model picker (layerModels) straight
+	// from the composer model chip when no role or team is active, skipping the
+	// intermediate effort-slider page, and closes the popover on a final pick.
+	OpenPickerDirectly bool
 }
 
 // RoleOption is a Bot selectable in the unified picker when Roles is populated.
