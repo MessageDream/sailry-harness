@@ -675,6 +675,20 @@ func (s *State) observeModelCatalog(ctx *Context) func() {
 	return func() { revision.Get() }
 }
 
+func renderChipLeading(c *ui.Context, ctx *Context, m Model) bool {
+	if ctx == nil || ctx.ModelPickerHooks == nil || ctx.ModelPickerHooks.RenderChipLeading == nil {
+		return false
+	}
+	return ctx.ModelPickerHooks.RenderChipLeading(c, kit.ModelOption{
+		ID:          m.ID,
+		Name:        m.Name,
+		CanonicalID: m.CanonicalID,
+		Provider:    m.Provider,
+		ProviderTag: m.ProviderTag,
+		Brand:       m.Family,
+	})
+}
+
 // modelChip opens the full model controls above it, right-aligned.
 func (s *State) modelChip(c *ui.Context, ctx *Context, actions Actions) {
 	p := theme.Of(c)
@@ -784,11 +798,16 @@ func (s *State) modelChip(c *ui.Context, ctx *Context, actions Actions) {
 			case team != nil:
 				teamAvatar(c, *team, 20)
 			default:
-				if b := Badge(m.Provider); b != "" {
-					kit.Tag(c, b).Style(style.Shrink(0))
-				} else {
-					ui.Icon(icons.Cpu).Style(style.FontSize(16), style.Shrink(0), style.TextColor(p.Foreground))
-				}
+				ui.Dynamic(func() {
+					if renderChipLeading(c, ctx, m) {
+						return
+					}
+					if b := Badge(m.Provider); b != "" {
+						kit.Tag(c, b).Style(style.Shrink(0))
+					} else {
+						ui.Icon(icons.Cpu).Style(style.FontSize(16), style.Shrink(0), style.TextColor(p.Foreground))
+					}
+				})
 			}
 			return
 		}
@@ -804,7 +823,12 @@ func (s *State) modelChip(c *ui.Context, ctx *Context, actions Actions) {
 				modelHintLabel(c, i18n.T(c, "composer_select_model"))
 				break
 			}
-			kit.Tooltip(c, kit.Tag(c, Badge(m.Provider)).Style(style.Shrink(0)), m.Provider)
+			ui.Dynamic(func() {
+				if renderChipLeading(c, ctx, m) {
+					return
+				}
+				kit.Tooltip(c, kit.Tag(c, Badge(m.Provider)).Style(style.Shrink(0)), m.Provider)
+			})
 			for _, f := range fast {
 				badge(f)
 			}

@@ -120,6 +120,9 @@ type ModelPickerHooks struct {
 	OnEmptyClick    func(c *ui.Context) bool
 	OnLockedClick   func(c *ui.Context, option ModelOption)
 	TransformModels func(models []ModelOption) []ModelOption
+	// RenderChipLeading optionally draws a custom leading icon on the composer
+	// model pill instead of the default provider initials badge (return true if drawn).
+	RenderChipLeading func(c *ui.Context, model ModelOption) bool
 }
 
 // RoleOption is a Bot selectable in the unified picker when Roles is populated.

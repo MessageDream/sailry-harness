@@ -203,3 +203,37 @@ func TestMountedModelPickerRejectsPreviousDraft(t *testing.T) {
 		t.Fatal("closing the window retained the active request")
 	}
 }
+
+func TestModelChipRenderChipLeadingHook(t *testing.T) {
+	uitest.Parallel(t)
+	runCase := func(name string, draw bool) (hasCustom, hasBadge bool) {
+		t.Helper()
+		st := New("m1")
+		ctx := &Context{
+			Models: []Model{{ID: "m1", Name: "Model One", Provider: "ChatGPT OAuth"}},
+			ModelPickerHooks: &kit.ModelPickerHooks{
+				RenderChipLeading: func(_ *ui.Context, m kit.ModelOption) bool {
+					if !draw {
+						return false
+					}
+					ui.Text("AGENT:" + m.ID)
+					return true
+				},
+			},
+		}
+		tt := ui.NewTester(func() {
+			c := ui.Current()
+			ui.Dynamic(func() { st.modelChip(c, ctx, nil) })
+		}, 400, 120)
+		tt.SetLocale("en")
+		tt.Frame()
+		return tt.HasText("AGENT:m1"), tt.HasText(Badge("ChatGPT OAuth"))
+	}
+
+	if hasCustom, hasBadge := runCase("handled", true); !hasCustom || hasBadge {
+		t.Fatalf("handled hook: hasCustom=%v hasBadge=%v, want true/false", hasCustom, hasBadge)
+	}
+	if hasCustom, hasBadge := runCase("fallback", false); hasCustom || !hasBadge {
+		t.Fatalf("fallback hook: hasCustom=%v hasBadge=%v, want false/true", hasCustom, hasBadge)
+	}
+}
