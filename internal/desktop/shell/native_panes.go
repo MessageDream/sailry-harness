@@ -14,11 +14,15 @@ import (
 // window binding releases window-scoped resources on shutdown. Split
 // optionally opens a sibling surface and returns its ID.
 type WorkspacePane struct {
-	Kind   panes.Kind
-	Icon   *ui.SVG
-	Exists func(*App, string) bool
-	Title  func(*App, *ui.Context, string) string
-	Render func(*App, *ui.Context, string)
+	Kind panes.Kind
+	Icon *ui.SVG
+	// Save and Restore exchange a local, non-secret locator before pruning
+	// the layout. Empty locators are skipped. Reject stale IDs via Exists.
+	Save    func(*App, string) string
+	Restore func(*App, string, string)
+	Exists  func(*App, string) bool
+	Title   func(*App, *ui.Context, string) string
+	Render  func(*App, *ui.Context, string)
 	// HeaderTitle can supply an identity distinct from the workspace tab title.
 	HeaderTitle   func(*App, *ui.Context, string)
 	HeaderActions func(*App, *ui.Context, string, float32)

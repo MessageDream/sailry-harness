@@ -18,7 +18,10 @@ func NewModuleBrowser(a *App) (render func(*ui.Context), close func()) {
 	if a.nativeWorkspacePage != a.Page {
 		a.syncNativeWorkspace()
 	}
-	host := a.CaptureActiveModulePanelHost()
+	return a.newHostedBrowser(a.CaptureActiveModulePanelHost())
+}
+
+func (a *App) newHostedBrowser(host PanelHost) (render func(*ui.Context), close func()) {
 	if host == (PanelHost{}) {
 		return nil, nil
 	}

@@ -297,7 +297,8 @@ func runInterface(ctx context.Context, cancel context.CancelFunc, config Options
 		freshLaunch := sessionID == "" && len(windows) == 0
 		if windowPrefs.directory != "" {
 			prefs := windowPrefs.load()
-			if freshLaunch {
+			if freshLaunch && !(app.WorkspaceRestoreEnabled() && prefs.Resume != nil) {
+				prefs.Resume = nil
 				// Start relaunched desktop windows cleanly on a fresh New
 				// conversation instead of reopening stale historical tabs.
 				prefs.Panes = nil
@@ -311,7 +312,7 @@ func runInterface(ctx context.Context, cancel context.CancelFunc, config Options
 			}
 			app.SetPrefs(prefs)
 		}
-		if sessionID == "" {
+		if sessionID == "" && !app.WorkspaceResumed() {
 			if home := app.HomePage(); home != shell.ConversationPage {
 				app.Navigate(home)
 			} else if product.DefaultEntry != "" {
@@ -404,7 +405,7 @@ func runInterface(ctx context.Context, cancel context.CancelFunc, config Options
 
 			if sessionID != "" {
 				runtime.OpenSession(sessionID)
-			} else if freshLaunch && (product.DefaultEntry == "" || product.DefaultEntry == string(shell.ConversationPage)) {
+			} else if freshLaunch && !app.WorkspaceResumed() && (product.DefaultEntry == "" || product.DefaultEntry == string(shell.ConversationPage)) {
 				runtime.StartNewConversation()
 			}
 		}

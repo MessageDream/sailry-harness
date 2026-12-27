@@ -137,7 +137,7 @@ func section(c *ui.Context, s *State, group kit.SidebarGroup, plus *add, body fu
 			renderAdd()
 		}
 	}
-	group.DrawScrollable(c, key == "projects", body)
+	s.sizeGroup(c, key, group.DrawScrollable(c, key == "projects", body))
 }
 
 // sortMenu is the projects' sort button: a menu of the orders with a fill

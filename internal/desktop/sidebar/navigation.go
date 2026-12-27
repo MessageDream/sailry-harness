@@ -9,11 +9,11 @@ import (
 	"github.com/sailry/sailry-harness/internal/desktop/kit"
 	"github.com/sailry/sailry-harness/internal/desktop/picker"
 	"github.com/sailry/sailry-harness/internal/desktop/preview"
-	"github.com/sailry/sailry-harness/internal/desktop/theme"
 	"github.com/sailry/sailry-harness/internal/desktop/viewmodel"
 )
 
 type viewState struct {
+	groups          map[string]groupView
 	open            map[string]*ui.Signal[bool]
 	revision        *ui.Signal[uint64]
 	metricsRevision *ui.Signal[uint64]
@@ -120,23 +120,21 @@ func Navigation(c *ui.Context, s *State) {
 		Footer: func() { s.footer(c) },
 	}.DrawGrouped(c, func() {
 		ui.Show(func() bool { return len(sections.Get()) > 0 || len(pinned.Get()) > 0 }, func() {
-			ui.Column().Key("session-groups").Style(st.MaxHeight(st.Percent(45)), st.Shrink(0), st.Gap(14)).Children(func() {
-				s.sections(c, sections.Get, true)
-				s.sections(c, sections.Get, false)
-				ui.Show(func() bool { return len(pinned.Get()) > 0 }, func() {
-					section(c, s, kit.SidebarGroup{Key: "pinned", TitleKey: "sidebar_pinned"}, nil, func() {
-						ui.Column().Style(st.Gap(rowGap)).Children(func() {
-							forSidebarRows(func() []*preview.Conversation {
-								list := pinned.Get()
-								n, _ := Window(len(list), s.more["pinned"])
-								return list[:n]
-							}, selectionKey, func(current func() *preview.Conversation) { s.conversation(c, current, nil, rowPinned) })
-							s.moreControl(c, "pinned", pinnedIndent, func() int { return len(pinned.Get()) })
-						})
+
+			s.sections(c, sections.Get, true)
+			s.sections(c, sections.Get, false)
+			ui.Show(func() bool { return len(pinned.Get()) > 0 }, func() {
+				section(c, s, kit.SidebarGroup{Key: "pinned", TitleKey: "sidebar_pinned"}, nil, func() {
+					ui.Column().Style(st.Gap(rowGap)).Children(func() {
+						forSidebarRows(func() []*preview.Conversation {
+							list := pinned.Get()
+							n, _ := Window(len(list), s.more["pinned"])
+							return list[:n]
+						}, selectionKey, func(current func() *preview.Conversation) { s.conversation(c, current, nil, rowPinned) })
+						s.moreControl(c, "pinned", pinnedIndent, func() int { return len(pinned.Get()) })
 					})
 				})
 			})
-			ui.Box().Key("project-divider").Style(st.Height(1), st.Shrink(0), st.MarginX(12), st.Background(func() st.Color { return theme.Of(c).WorkspaceBorder() })).PassThrough(true)
 		})
 		section(c, s, kit.SidebarGroup{Key: "projects", TitleKey: "projects"}, &add{label: "project_add", run: func() { s.OpenEditor(nil) }}, func() {
 			ui.Column().Style(st.Gap(kit.SidebarRowGap)).Children(func() {

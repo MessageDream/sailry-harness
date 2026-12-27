@@ -12,7 +12,8 @@ import (
 )
 
 type workspaceNavigation struct {
-	passing panes.Target
+	passing          panes.Target
+	restore, resumed bool
 }
 
 // EnableWorkspaceNavigation opts this window into a shared passing tab for

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,8 +25,10 @@ import (
 // live window neither reads Features and Unpinned nor changes them: it
 // writes back the ones it loaded.
 type Prefs struct {
-	NavWidth float32 `json:"navWidth"`
-	NavOpen  bool    `json:"navOpen"`
+	GroupHeights map[string]float32 `json:"groupHeights,omitempty"`
+	Resume       *workspaceResume   `json:"resume,omitempty"`
+	NavWidth     float32            `json:"navWidth"`
+	NavOpen      bool               `json:"navOpen"`
 	// OverviewHidden is retained for profiles shared with older versions.
 	OverviewHidden bool        `json:"overviewHidden,omitempty"`
 	PanelWidth     float32     `json:"panelWidth"`
@@ -200,6 +203,8 @@ func (a *App) prefs() Prefs {
 		Panes: a.panes.Saved(), Tabs: slices.Clone(a.panes.Kept), TabOrder: slices.Clone(a.panes.order), WorkspaceTerminals: append([]WorkspaceTerminal(nil), a.panes.terminals...),
 		DiffSplit: a.DiffSplit, ListShare: a.ListShare,
 	}
+	p.GroupHeights = maps.Clone(a.Sidebar.GroupHeights)
+	p.Resume = a.workspaceSnapshot(p)
 	p.PanelTab = savedPanelTab(p.PanelTabs, a.Panel.Active)
 	if a.panels.splitMounted {
 		// In split mode every member's own tabs live in p.Panels; do not
@@ -276,7 +281,8 @@ func (a *App) SetPrefs(p Prefs) {
 	a.panes.Restore(p.Panes)
 	a.panes.Kept = slices.Clone(p.Tabs)
 	a.panes.order = slices.Clone(p.TabOrder)
-	a.prunePanes()
+	a.Sidebar.GroupHeights = maps.Clone(p.GroupHeights)
+	a.restoreWorkspace(p.Resume)
 	if a.Preview && p.WelcomeSeen != nil && !*p.WelcomeSeen {
 		a.SetWelcome(false)
 	}

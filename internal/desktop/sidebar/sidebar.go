@@ -28,6 +28,7 @@ const (
 
 // State is the sidebar's part of the app state.
 type State struct {
+	GroupHeights map[string]float32
 	// Changed notifies the shell after a user action. Refresh never calls it.
 	Changed      func()
 	HideHosts    bool

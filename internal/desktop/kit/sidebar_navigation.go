@@ -36,7 +36,7 @@ func (p SidebarPane) Draw(c *ui.Context, body func()) {
 // DrawGrouped keeps the frame fixed while each group scrolls its own rows.
 func (p SidebarPane) DrawGrouped(c *ui.Context, body func()) {
 	p.frame(c, func() {
-		ui.Column().Key(p.Key).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.PaddingY(8), s.Gap(14), s.Overflow(s.Clip)).Children(body)
+		ui.Column().Key(p.Key).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.PaddingY(8), s.Overflow(s.Clip)).Children(body)
 	})
 }
 
@@ -108,7 +108,7 @@ func sidebarChevron(c *ui.Context, open *ui.Signal[bool], size float32) ui.Eleme
 // DrawScrollable pins the disclosure and actions above a scrolling list.
 // A group fits its rows up to the parent's limit, or fills the remaining
 // height when fill is set.
-func (g SidebarGroup) DrawScrollable(c *ui.Context, fill bool, children func()) {
+func (g SidebarGroup) DrawScrollable(c *ui.Context, fill bool, children func()) ui.Element {
 	group := ui.Column().Key(g.Key).Style(s.Shrink(1), s.MinHeight(32))
 	if fill {
 		group.Style(s.Grow(1))
@@ -126,6 +126,7 @@ func (g SidebarGroup) DrawScrollable(c *ui.Context, fill bool, children func()) 
 			sidebarPanel(parts, func() { ui.Column().Style(s.PaddingTop(SidebarRowGap)).Children(children) })
 		})
 	})
+	return group
 }
 
 func (g *SidebarGroup) header(c *ui.Context, row ui.Element) *ui.CollapsibleParts {
