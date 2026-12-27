@@ -42,6 +42,8 @@ type BrowserActions struct {
 	// Settings opens the browser's settings.
 	Settings func()
 	Release  func(string)
+	// Available reports whether the window can mount a live browser.
+	Available func() bool
 }
 
 // AddBrowser opens another browser tab, shown or behind the active one, and

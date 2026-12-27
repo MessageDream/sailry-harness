@@ -64,6 +64,7 @@ type browserTab struct {
 	source       *conversationResourceSource
 	url, title   string
 
+	moduleSession *mygo.Session
 	loadedAddress string
 
 	// loading is set from the start of a navigation until it finishes, fails
@@ -178,7 +179,7 @@ func (r *Runtime) SetWebViewWindow(window *mygo.Window) {
 		r.browser.tabs = make(map[string]*browserTab)
 		r.browser.serving = make(map[*Runtime]context.CancelFunc)
 		r.browser.persistent = r.browserPersistent()
-		r.App.Panel.BrowserActions = &panel.BrowserActions{View: r.browserView, Page: r.browserPage, Navigate: r.browserNavigate,
+		r.App.Panel.BrowserActions = &panel.BrowserActions{Available: r.panelBrowserAvailable, View: r.browserView, Page: r.browserPage, Navigate: r.browserNavigate,
 			Back: func(id string) { r.browserStep(id, -1) }, Forward: func(id string) { r.browserStep(id, 1) }, Reload: func(id string) { r.browserStep(id, 0) },
 			Stop: r.browserStop, Pick: r.browserPickToggle, Inspect: r.browserInspect, Settings: r.browserSettings, Release: r.releaseBrowserTab}
 	}
@@ -254,7 +255,7 @@ func (r *Runtime) browserFrame() {
 	if persistent := r.browserPersistent(); persistent != state.persistent {
 		state.persistent = persistent
 		for _, tab := range state.tabs {
-			if tab.view == nil {
+			if tab.view == nil || tab.moduleSession != nil {
 				continue
 			}
 			tab.endPickForDestroy()
@@ -373,11 +374,14 @@ func (r *Runtime) browserTabFor(id string) *browserTab {
 	if state == nil {
 		return nil
 	}
+	open := panel.Tab{Kind: panel.Browser, ID: id}
+	if host := r.App.ModuleBrowserHost(open); host != (shell.PanelHost{}) {
+		return r.moduleBrowserTab(host, id)
+	}
 	if tab := state.tabs[id]; tab != nil {
 		return tab
 	}
 	if r.App.Page != shell.ConversationPage {
-		open := panel.Tab{Kind: panel.Browser, ID: id}
 		if !slices.Contains(r.App.Panel.Tabs, open) {
 			return nil
 		}
@@ -520,7 +524,7 @@ func (r *Runtime) browserAdopt(draft, session string) {
 		return
 	}
 	for _, tab := range state.tabs {
-		if tab.source == nil && tab.conversation == draft {
+		if tab.moduleSession == nil && tab.source == nil && tab.conversation == draft {
 			tab.node, tab.conversation = r.controller.Target(), session
 			r.localRuntime().recordBrowserSource(tab)
 		}
@@ -624,7 +628,7 @@ func (r *Runtime) browserLoad(tab *browserTab, address string) error {
 	tab.url = address
 	tab.begin()
 	if !reuse {
-		view, err := r.browser.window.NewWebView(mygo.WebViewOptions{Page: mygo.PageOptions{Untrusted: true, Session: r.browserSession(),
+		view, err := r.browser.window.NewWebView(mygo.WebViewOptions{Page: mygo.PageOptions{Untrusted: true, Session: r.browserPageSession(tab),
 			UserAgentSuffix: browserAgent(), DevTools: mygo.DevToolsEnabled}})
 		if err != nil {
 			tab.loading, tab.failure, tab.failureDetail = false, "browser_unavailable", strings.TrimSpace(err.Error())

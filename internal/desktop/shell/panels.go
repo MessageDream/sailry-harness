@@ -36,6 +36,7 @@ type moduleProjectRef struct {
 // conversationPanels are the window's panels by owner: a conversation's ID,
 // or a main terminal pane's terminalPanel key.
 type conversationPanels struct {
+	moduleBrowsers map[panel.Tab]PanelHost
 	// mounted is the owner whose panel the State holds, "" before the first
 	// one.
 	mounted           string
@@ -1005,9 +1006,9 @@ func (a *App) AllPanelTabs() []panel.Tab {
 	return tabs
 }
 
-// HasPanelTab reports whether any conversation's panel has t.
+// HasPanelTab reports whether a panel or module still owns t.
 func (a *App) HasPanelTab(t panel.Tab) bool {
-	if slices.Contains(a.Panel.Tabs, t) {
+	if a.ModuleBrowserHost(t) != (PanelHost{}) || slices.Contains(a.Panel.Tabs, t) {
 		return true
 	}
 	for _, kept := range a.panels.parked {
