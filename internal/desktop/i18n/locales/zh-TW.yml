@@ -1454,6 +1454,8 @@ pane_too_narrow: 空間不足，請加寬視窗後再分割
 workspace_tab_keep: 固定
 workspace_tab_release: 取消固定
 workspace_tab_unsplit: 取消分割
+workspace_split_right: 向右分割
+workspace_split_down: 向下分割
 terminal_take_control: 接管
 terminal_other_controller: 由另一裝置控制
 terminal_unavailable: 終端不可用，請檢查主機連線

@@ -211,6 +211,7 @@ type App struct {
 	clock time.Time
 
 	nativePages          []NativePage
+	navigation           *workspaceNavigation
 	workspacePanes       map[panes.Kind]*WorkspacePane
 	composerEnd          []composer.EndControl
 	composerReferences   map[ComposerReference]bool
@@ -463,6 +464,9 @@ func (a *App) ComposerOn(node, id string) *composer.State {
 		}
 	}
 	a.drafts[key] = s
+	if a.navigation != nil {
+		a.bindWorkspaceDraft(s)
+	}
 	return s
 }
 
@@ -694,7 +698,7 @@ func (a *App) syncSidebar() {
 			break
 		}
 	}
-	a.Sidebar.SectionShown = a.sidebarShown()
+	a.Sidebar.SectionShown = a.sidebarShown() || a.navigation != nil && a.ActiveWorkspacePane().ID != ""
 	a.Sidebar.Preview = a.Preview || a.Demo()
 	a.Sidebar.Terminal = a.ActiveTerminal()
 }
@@ -776,7 +780,7 @@ func (a *App) detailsProject() *panel.Project {
 // syncPanel binds the current page before the header and card build their content.
 func (a *App) syncPanel() {
 	a.Panel.Paged = a.paged()
-	if a.Page != ConversationPage {
+	if a.Page != ConversationPage || a.isModulePanelPage() {
 		a.Panel.TabOwner = nil
 		a.Panel.HasProject, a.Panel.Session, a.Panel.Worktree, a.Panel.Cwd = false, false, false, ""
 		if a.hasModulePagePanel() {
@@ -785,6 +789,12 @@ func (a *App) syncPanel() {
 			a.Panel.Scope = ""
 		}
 		pr := a.modulePanelProject()
+		if a.Page == ConversationPage {
+			a.panels.project = pr
+			if pr == nil {
+				a.Panel.Data, a.Panel.Actions = a.Data.Workspace, nil
+			}
+		}
 		a.Panel.BindProject(pr)
 		if pr != nil {
 			a.Panel.HasProject = true
@@ -863,11 +873,17 @@ func (a *App) togglePanel() {
 }
 
 func (a *App) isModulePanelPage() bool {
-	return a.Page != ConversationPage && a.Page != HostPage && a.nativePage(a.Page) != nil && !a.workspaceDetails() && a.paged() == ""
+	if a.Page == ConversationPage {
+		return a.panePanelHost(a.panes.Active).key != ""
+	}
+	return a.Page != HostPage && a.nativePage(a.Page) != nil && !a.workspaceDetails() && a.paged() == ""
 }
 
 // modulePanelKey owns the module panel of the page's shown scope.
 func (a *App) modulePanelKey() string {
+	if a.Page == ConversationPage {
+		return a.panePanelHost(a.panes.Active).key
+	}
 	key := "page/" + string(a.Page)
 	if scope := a.workspaceSlots().PanelScope; scope != nil {
 		if name := scope(); name != "" {
@@ -880,6 +896,9 @@ func (a *App) modulePanelKey() string {
 func (a *App) hasScopedModulePanel() bool {
 	if !a.isModulePanelPage() {
 		return false
+	}
+	if a.Page == ConversationPage {
+		return true
 	}
 	scope := a.workspaceSlots().PanelScope
 	return scope != nil && scope() != ""

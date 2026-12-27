@@ -1454,6 +1454,8 @@ pane_too_narrow: 분할하려면 창 너비를 늘리세요
 workspace_tab_keep: 고정
 workspace_tab_release: 고정 해제
 workspace_tab_unsplit: 분할 해제
+workspace_split_right: 오른쪽으로 분할
+workspace_split_down: 아래로 분할
 terminal_take_control: 제어하세요
 terminal_other_controller: 다른 장치에서 제어됨
 terminal_unavailable: 터미널을 사용할 수 없습니다. 호스트 연결 확인

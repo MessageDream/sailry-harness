@@ -7,7 +7,7 @@ import (
 )
 
 func (r *Runtime) moduleBrowserTab(host shell.PanelHost, id string) *browserTab {
-	if !r.App.ShowsPanelHost(host) {
+	if !r.App.ModuleBrowserVisible(host) {
 		return nil
 	}
 	tab := r.bindBrowserTab(id, protocol.NodeID{}, "", nil)

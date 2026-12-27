@@ -1454,6 +1454,8 @@ pane_too_narrow: 分割するにはウィンドウの幅を広げてください
 workspace_tab_keep: 開いたままにする
 workspace_tab_release: 固定を解除
 workspace_tab_unsplit: 分割を解除
+workspace_split_right: 右に分割
+workspace_split_down: 下に分割
 terminal_take_control: コントロールを取る
 terminal_other_controller: 他のデバイスで制御
 terminal_unavailable: ターミナルが利用できません。ホストの接続を確認してください

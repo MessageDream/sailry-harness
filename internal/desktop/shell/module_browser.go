@@ -31,7 +31,7 @@ func NewModuleBrowser(a *App) (render func(*ui.Context), close func()) {
 	}
 	a.panels.moduleBrowsers[tab] = host
 	render = func(c *ui.Context) {
-		if a.ModuleBrowserHost(tab) == host && a.ShowsPanelHost(host) {
+		if a.ModuleBrowserHost(tab) == host && a.ModuleBrowserVisible(host) {
 			view(c)
 		}
 	}

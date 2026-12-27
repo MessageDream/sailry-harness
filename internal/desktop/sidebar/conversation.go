@@ -113,8 +113,12 @@ func (s *State) conversationButton(c *ui.Context, current func() *preview.Conver
 	b.OnHover(hovered.Set).OnPointer(func(ev ui.PointerEvent) {
 		if ev.Kind == ui.PointerPress && ev.Button == 0 {
 			mods = ev.Mods
-			if ev.Clicks == 2 && !cv.Archived && !selectingRows(mods) && name.Valid() && name.Bounds().Contains(ev.Window) {
-				s.startRename(current(), kind)
+			if ev.Clicks == 2 && !cv.Archived && !selectingRows(mods) {
+				if s.KeepSession != nil {
+					s.KeepSession(cv.Node, cv.ID)
+				} else if name.Valid() && name.Bounds().Contains(ev.Window) {
+					s.startRename(current(), kind)
+				}
 			}
 		} else if ev.Kind == ui.PointerCancel {
 			mods = 0

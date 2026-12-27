@@ -1454,6 +1454,8 @@ pane_too_narrow: Расширьте окно, чтобы разделить па
 workspace_tab_keep: Закрепить
 workspace_tab_release: Открепить
 workspace_tab_unsplit: Отменить разделение
+workspace_split_right: Разделить вправо
+workspace_split_down: Разделить вниз
 terminal_take_control: Взять под контроль
 terminal_other_controller: Управляется другим устройством
 terminal_unavailable: Терминал недоступен; проверьте подключение к хосту

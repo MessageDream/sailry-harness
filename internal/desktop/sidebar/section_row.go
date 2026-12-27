@@ -46,7 +46,7 @@ func (s *State) sectionRows(c *ui.Context, parent string, nested bool, source fu
 			title, addLabel                  string
 			collapsible, children, editing   bool
 			open, add, menu, builder, rename bool
-			leading, trailing, drag          bool
+			leading, trailing, drag, keep    bool
 			target                           panes.Target
 			node                             string
 			opaque                           *panes.Drag
@@ -56,7 +56,7 @@ func (s *State) sectionRows(c *ui.Context, parent string, nested bool, source fu
 			v := shape{title: r.Title, addLabel: r.AddLabel, collapsible: r.Collapsible, children: len(r.Children) > 0,
 				editing: s.secRenameKey == itemKey, open: r.Open != nil, add: r.Add != nil,
 				menu: len(r.Menu) > 0, builder: r.MenuBuilder != nil, rename: r.OnRename != nil,
-				leading: r.Leading != nil, trailing: r.Trailing != nil}
+				keep: r.KeepOpen != nil, leading: r.Leading != nil, trailing: r.Trailing != nil}
 			if v.editing {
 				v.trailing = false
 			}
@@ -124,6 +124,16 @@ func (s *State) sectionRow(c *ui.Context, sectionKey string, row SectionRow, nes
 		}
 	}
 	menu := func(b ui.Element) {
+		if row.KeepOpen != nil {
+			b.OnPointer(func(ev ui.PointerEvent) {
+				if ev.Kind == ui.PointerPress && ev.Button == 0 && ev.Clicks == 2 {
+					if keep := current().KeepOpen; keep != nil {
+						keep()
+						s.changed()
+					}
+				}
+			})
+		}
 		if len(row.Menu) != 0 {
 			s.attachSectionRowMenu(b, current)
 		}
@@ -203,7 +213,7 @@ func (s *State) sectionRow(c *ui.Context, sectionKey string, row SectionRow, nes
 			menu(b)
 		}
 		var name ui.Element
-		if row.OnRename != nil {
+		if row.KeepOpen == nil && row.OnRename != nil {
 			b.OnPointer(func(ev ui.PointerEvent) {
 				if ev.Kind == ui.PointerPress && ev.Button == 0 && ev.Clicks == 2 && name.Valid() && name.Bounds().Contains(ev.Window) {
 					rename()

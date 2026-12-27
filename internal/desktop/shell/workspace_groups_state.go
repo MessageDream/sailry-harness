@@ -50,8 +50,8 @@ type headerTab struct {
 	alone panes.Target
 	// kept is a tab open until closed; a terminal's passing tab names the
 	// terminal shown alone, in italics, and goes with it.
-	kept, shown bool
-	title       string
+	kept, shown, showSingle bool
+	title                   string
 }
 
 func (t headerTab) key() any {
@@ -122,12 +122,12 @@ func (a *App) headerTabs(c *ui.Context) []headerTab {
 	for _, t := range kept {
 		tabs = append(tabs, headerTab{alone: t, kept: true, shown: t == alone, title: a.paneTitle(c, t)})
 	}
-	if a.HasWorkspacePane(alone.Kind) && !slices.Contains(kept, alone) {
-		tabs = append(tabs, headerTab{alone: alone, shown: true, title: a.paneTitle(c, alone)})
+	if passing := a.passingWorkspaceTab(alone); passing.ID != "" && !slices.Contains(kept, passing) {
+		tabs = append(tabs, headerTab{alone: passing, shown: passing == alone, title: a.paneTitle(c, passing), showSingle: a.navigation != nil})
 	}
 	active := w.Group(w.Active)
 	for i, group := range w.Groups {
-		tabs = append(tabs, headerTab{group: group, index: i, shown: i == active, title: a.groupTitle(c, group)})
+		tabs = append(tabs, headerTab{group: group, index: i, showSingle: a.navigation != nil, shown: i == active, title: a.groupTitle(c, group)})
 	}
 	if len(tabs) == 0 {
 		return nil
@@ -211,7 +211,7 @@ func (a *App) OpenConversationOn(node, id string) {
 // HasConversationTab excludes passive sidebar selections and auxiliary panes.
 func (a *App) HasConversationTab(id string) bool {
 	t := session(id)
-	return a.panes.Group(t) >= 0 || slices.Contains(a.panes.Kept, t)
+	return a.panes.Group(t) >= 0 || slices.Contains(a.panes.Kept, t) || a.isPassingTab(t)
 }
 
 // openTab gives session t a tab of its own, once: a loaded session standing
@@ -278,13 +278,14 @@ func (a *App) standsAlone() bool {
 // it and leaves the split first.
 func (a *App) tabClosable() bool {
 	t := a.panes.Active
-	return a.standsAlone() && slices.Contains(a.panes.Kept, t) && a.paneExists(t)
+	return a.standsAlone() && (slices.Contains(a.panes.Kept, t) || a.isPassingTab(t)) && a.paneExists(t)
 }
 
 // ForgetSession clears the tab, tab order entry and saved split position when
 // the Node confirms deletion or the window discards a local draft.
 func (a *App) ForgetSession(id string) {
 	t := session(id)
+	a.forgetPassingTab(t)
 	w := &a.panes
 	w.Forget(t)
 	w.order = slices.DeleteFunc(w.order, func(o panes.Target) bool { return o == t })
@@ -319,6 +320,7 @@ func (a *App) HasDraft(state *composer.State) bool {
 // session stays shown under the plain title; nothing opens it again until
 // the user does.
 func (a *App) closeHeaderTab(c *ui.Context, t headerTab, tabs []headerTab) {
+	a.forgetPassingTab(t.alone)
 	if a.HasWorkspacePane(t.alone.Kind) {
 		a.CloseWorkspacePane(t.alone.Kind, t.alone.ID)
 	} else {

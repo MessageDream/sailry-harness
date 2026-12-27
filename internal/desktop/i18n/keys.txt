@@ -1474,6 +1474,8 @@ pane_too_narrow
 workspace_tab_keep
 workspace_tab_release
 workspace_tab_unsplit
+workspace_split_right
+workspace_split_down
 terminal_take_control
 terminal_other_controller
 terminal_unavailable

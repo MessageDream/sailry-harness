@@ -29,6 +29,9 @@ func (s *State) SessionMenu(c *ui.Context, m *ui.Menu, cv *preview.Conversation)
 		s.archivedMenu(c, m, cv)
 		return
 	}
+	if s.SplitSession != nil && !cv.Offline {
+		s.SplitSession(c, m, SessionMenuTarget{Node: cv.Node, Session: cv.ID})
+	}
 	m.Item(t("workspace_rename")).OnClick(func() {
 		s.StartRename(cv)
 	})

@@ -26,16 +26,21 @@ type SectionRow struct {
 	Running     bool
 	Unread      bool
 	Open        func()
-	Menu        []SessionMenuEntry // optional right-click context menu
-	MenuBuilder func(c *ui.Context, m *ui.Menu, actions SectionRowActions)
-	OnRename    func(title string) // optional inline rename commit handler
-	Collapsible bool               // renders as a collapsible parent row (like SidebarProjectRow)
-	DefaultOpen bool               // initial expansion state when Collapsible is true
-	AddLabel    string             // localized tooltip for the hover "+" button
-	Add         func()             // optional hover "+" action beside the disclosure chevron
-	Children    []SectionRow       // indented child rows shown when expanded
-	ChildLimit  int                // caps visible child rows before Show more / Show less; 0 shows all
-	Drag        *panes.Drag        // optional drag-to-split payload for workspace panes
+	// WorkspaceTarget resolves a surface only when the row is activated.
+	// OpenInPlace lets a single click use Open without leaving the workspace.
+	WorkspaceTarget func() (panes.Target, bool)
+	OpenInPlace     bool
+	KeepOpen        func()
+	Menu            []SessionMenuEntry // optional right-click context menu
+	MenuBuilder     func(c *ui.Context, m *ui.Menu, actions SectionRowActions)
+	OnRename        func(title string) // optional inline rename commit handler
+	Collapsible     bool               // renders as a collapsible parent row (like SidebarProjectRow)
+	DefaultOpen     bool               // initial expansion state when Collapsible is true
+	AddLabel        string             // localized tooltip for the hover "+" button
+	Add             func()             // optional hover "+" action beside the disclosure chevron
+	Children        []SectionRow       // indented child rows shown when expanded
+	ChildLimit      int                // caps visible child rows before Show more / Show less; 0 shows all
+	Drag            *panes.Drag        // optional drag-to-split payload for workspace panes
 }
 
 // SessionMenuTarget describes the row that opened the native context menu.

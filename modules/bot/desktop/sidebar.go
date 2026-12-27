@@ -329,13 +329,15 @@ func (p *controller) buildSidebarRow(c *ui.Context, in sidebarContactInput) shel
 		)
 	}
 
+	target := panes.Target{Kind: PaneKind, ID: encodeBotPaneID(ct.Node, ct.Key, protocol.SessionID{})}
 	return shell.SidebarSectionRow{
-		Key:      ct.Node.String() + "/" + ct.Key,
-		Title:    contactDisplayName(c, ct),
-		Selected: in.selected,
-		Open:     func() { p.selectSidebarContact(ct) },
+		WorkspaceTarget: func() (panes.Target, bool) { p.selectSidebarContact(ct); return target, true },
+		Key:             ct.Node.String() + "/" + ct.Key,
+		Title:           contactDisplayName(c, ct),
+		Selected:        in.selected,
+		Open:            func() { p.selectSidebarContact(ct) },
 		Drag: &panes.Drag{
-			Target: panes.Target{Kind: PaneKind, ID: encodeBotPaneID(ct.Node, ct.Key, protocol.SessionID{})},
+			Target: target,
 		},
 		Menu: menu,
 	}

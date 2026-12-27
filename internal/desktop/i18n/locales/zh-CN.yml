@@ -1454,6 +1454,8 @@ pane_too_narrow: 空间不足，拉宽窗口后再分屏
 workspace_tab_keep: 固定
 workspace_tab_release: 取消固定
 workspace_tab_unsplit: 解除分屏
+workspace_split_right: 向右分屏
+workspace_split_down: 向下分屏
 terminal_take_control: 接管
 terminal_other_controller: 由另一设备控制
 terminal_unavailable: 终端不可用，请检查主机连接

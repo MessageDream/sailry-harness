@@ -1454,6 +1454,8 @@ pane_too_narrow: Élargissez la fenêtre pour scinder le volet
 workspace_tab_keep: Garder ouvert
 workspace_tab_release: Ne plus garder ouvert
 workspace_tab_unsplit: Annuler la division
+workspace_split_right: Scinder à droite
+workspace_split_down: Scinder en bas
 terminal_take_control: Prenez le contrôle
 terminal_other_controller: Contrôlé par un autre appareil
 terminal_unavailable: Terminal indisponible; vérifier la connexion à l'hôte

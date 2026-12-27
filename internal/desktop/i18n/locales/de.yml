@@ -1454,6 +1454,8 @@ pane_too_narrow: Fenster zum Teilen verbreitern
 workspace_tab_keep: Geöffnet lassen
 workspace_tab_release: Nicht mehr geöffnet lassen
 workspace_tab_unsplit: Teilung aufheben
+workspace_split_right: Nach rechts teilen
+workspace_split_down: Nach unten teilen
 terminal_take_control: Übernehmen Sie die Kontrolle
 terminal_other_controller: Von einem anderen Gerät gesteuert
 terminal_unavailable: Terminal nicht verfügbar; Hostverbindung prüfen

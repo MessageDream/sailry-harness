@@ -23,8 +23,11 @@ type WorkspacePane struct {
 	HeaderTitle   func(*App, *ui.Context, string)
 	HeaderActions func(*App, *ui.Context, string, float32)
 	Project       func(*App, string) *panel.Project
-	Close         func(*App, string)
-	Split         func(*App, string) (string, bool)
+	// PanelOwner optionally shares a native page's right panel in focused
+	// mode. Return "page/<route>#<scope>" or "" for the default pane owner.
+	PanelOwner func(*App, string) string
+	Close      func(*App, string)
+	Split      func(*App, string) (string, bool)
 	// Beside offers an optional creation action for a focused conversation.
 	// Return nil when unavailable. Merely opening the menu must have no effects.
 	Beside func(*App, *ui.Context, string) (label string, create func() (string, bool))

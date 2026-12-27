@@ -52,6 +52,9 @@ func (a *App) ResourceProject() *viewmodel.Project {
 // project resolves the explicit Files or Git selection, or the current
 // conversation's (or active split tab owner's) workspace for right panels.
 func (a *App) project() *panel.Project {
+	if a.Page == ConversationPage && a.isModulePanelPage() {
+		return a.modulePanelProject()
+	}
 	owner := ""
 	if a.Page == ConversationPage && a.panels.splitMounted {
 		owner = a.activePanelTabOwner()
@@ -223,7 +226,8 @@ func (a *App) followSelection() {
 		return
 	}
 	opened := a.Sidebar.TakeShown()
-	if a.Sidebar.TakeDraft() {
+	draft := a.Sidebar.TakeDraft()
+	if draft {
 		opened = true
 		// New session: the draft's editor takes the focus, also when the
 		// page already shows that draft.
@@ -236,7 +240,11 @@ func (a *App) followSelection() {
 		a.panes.bind(target, a.Sidebar.SelectedNode())
 		a.focusPane(target)
 		// A sidebar row, also New session's draft, opens its tab.
-		a.openTab(target)
+		if a.navigation != nil && !draft {
+			a.trackWorkspaceTab(target, false)
+		} else {
+			a.openTab(target)
+		}
 	}
 	switch a.Page {
 	case ConversationPage, SettingsPage:

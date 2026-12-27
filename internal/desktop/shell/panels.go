@@ -36,6 +36,7 @@ type moduleProjectRef struct {
 // conversationPanels are the window's panels by owner: a conversation's ID,
 // or a main terminal pane's terminalPanel key.
 type conversationPanels struct {
+	focusedOnly    bool
 	moduleBrowsers map[panel.Tab]PanelHost
 	// mounted is the owner whose panel the State holds, "" before the first
 	// one.
@@ -184,6 +185,12 @@ func (a *App) CapturePanelHost(scope string) PanelHost {
 	if scope == "" {
 		return PanelHost{}
 	}
+	if host := a.panePanelHost(a.panes.Active); host.key != "" {
+		if host.key == scope || host.key == "page/"+string(host.page)+"#"+scope {
+			return host
+		}
+		return PanelHost{}
+	}
 	if a.isModulePanelPage() {
 		key := a.modulePanelKey()
 		if key != "page/"+string(a.Page)+"#"+scope {
@@ -220,6 +227,9 @@ func (a *App) CanHostModulePanel() bool {
 
 // CaptureActiveModulePanelHost captures the active native module page's right panel host.
 func (a *App) CaptureActiveModulePanelHost() PanelHost {
+	if a.Page == ConversationPage {
+		return a.panePanelHost(a.panes.Active)
+	}
 	if !a.isModulePanelPage() {
 		return PanelHost{}
 	}
@@ -289,6 +299,9 @@ func (a *App) modulePanelProject() *panel.Project {
 }
 
 func (a *App) ShowsPanelHost(host PanelHost) bool {
+	if current := a.panePanelHost(a.panes.Active); current.key != "" {
+		return current == host
+	}
 	if host.key == "" || a.Page != host.page {
 		return false
 	}
@@ -634,7 +647,7 @@ func (a *App) MountPanel() {
 		a.Panel.SharedItem = a.sharedPanelItem
 		a.Panel.OnCloseConfirmed = a.notePanelClose
 	}
-	if a.Page == ConversationPage {
+	if a.Page == ConversationPage && !p.focusedOnly {
 		if displayed := a.panes.Displayed(); displayed != nil {
 			targets := displayed.Targets()
 			members := make([]string, 0, len(targets))
@@ -833,6 +846,11 @@ func (a *App) MountPanel() {
 	}
 
 	selected := a.panelOwner()
+	// Module focus callbacks run before syncPanel. Scope must already match
+	// the tabs being mounted when they select a resource on the new owner.
+	if p.focusedOnly && a.Page == ConversationPage {
+		a.Panel.Scope = a.panePanelHost(a.panes.Active).key
+	}
 	if selected != p.mounted {
 		kept := p.parked[selected]
 		delete(p.parked, selected)

@@ -320,6 +320,12 @@ func (a *App) sidebarSections(c *ui.Context) []SidebarSection {
 			if drag != nil && a.Page == ConversationPage && a.panes.Active == drag.Target {
 				selected = true
 			}
+			if a.navigation != nil && row.WorkspaceTarget != nil {
+				if row.Drag == nil && a.ActiveWorkspacePane().ID != "" {
+					selected = row.Selected
+				}
+				a.workspaceRow(c, &row, open)
+			}
 			row.Selected = selected
 			if len(row.Children) > 0 {
 				children := make([]SidebarSectionRow, len(row.Children))

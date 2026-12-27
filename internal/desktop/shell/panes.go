@@ -109,6 +109,10 @@ func (a *App) dropPane(c *ui.Context, dest, t panes.Target, node string, p panes
 	}
 	if p != panes.Center {
 		a.panes.splits++
+		if a.navigation != nil {
+			a.panes.Keep(dest)
+			a.panes.Keep(t)
+		}
 	}
 	a.panes.bind(t, node)
 	a.focusPane(t)

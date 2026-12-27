@@ -1454,6 +1454,8 @@ pane_too_narrow: Widen the window to split the pane
 workspace_tab_keep: Keep open
 workspace_tab_release: Stop keeping open
 workspace_tab_unsplit: Unsplit
+workspace_split_right: Split right
+workspace_split_down: Split down
 terminal_take_control: Take control
 terminal_other_controller: Controlled by another device
 terminal_unavailable: Terminal unavailable; check host connection

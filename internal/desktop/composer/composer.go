@@ -65,6 +65,8 @@ type WelcomeStrip struct {
 // choices the user makes for it, kept per conversation, and which of its
 // popovers show.
 type State struct {
+	// OnDraftAction reports an explicit editor change or message submission.
+	OnDraftAction     func()
 	parts             [partCount]*ui.Signal[uint64]
 	pluginControls    *pluginControls
 	pluginCommand     func(Reference) (string, bool)
@@ -181,6 +183,9 @@ func (s *State) FillPrompt(text string) bool {
 		return false
 	}
 	s.Draft = text
+	if s.OnDraftAction != nil {
+		s.OnDraftAction()
+	}
 	s.ref = refState{}
 	s.pluginEdit.pending = nil
 	s.caret = len([]rune(text))
@@ -374,6 +379,9 @@ func View(c *ui.Context, s *State, ctx *Context, actions Actions) {
 			return false
 		}
 		msg := s.message(ctx)
+		if s.OnDraftAction != nil {
+			s.OnDraftAction()
+		}
 		s.clear()
 		if s.Running {
 			if ctx.EnterQueuesWhenRunning {
@@ -766,6 +774,9 @@ func (s *State) input(c *ui.Context, ctx *Context, actions Actions, submit func(
 	ui.Watch(draft.Get, func(text, _ string) {
 		if text != s.Draft && !area.Composing() {
 			s.Draft = text
+			if s.OnDraftAction != nil {
+				s.OnDraftAction()
+			}
 			s.Refresh(DraftPart)
 		}
 	})

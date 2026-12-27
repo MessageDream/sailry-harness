@@ -16,7 +16,7 @@ import (
 )
 
 func workspaceGroupWidth(c *ui.Context, tabs []headerTab, room float32) float32 {
-	if len(tabs) == 0 || len(tabs) == 1 && tabs[0].shown && !tabs[0].kept {
+	if len(tabs) == 0 || len(tabs) == 1 && tabs[0].shown && !tabs[0].kept && !tabs[0].showSingle {
 		return 0
 	}
 	width := float32(len(tabs)-1) * (2*kit.StripGap + 1)
@@ -127,16 +127,16 @@ func (a *App) aloneTab(c *ui.Context, b ui.Element, t headerTab, tabs func() []h
 	close := a.action(func() { a.closeHeaderTab(c, t, tabs()) })
 	var icon *ui.SVG
 	var status func()
+	if !t.kept {
+		b.Style(s.Italic(true)).OnPointer(func(ev ui.PointerEvent) {
+			if ev.Kind == ui.PointerPress && ev.Button == 0 && ev.Clicks == 2 {
+				a.panes.Keep(t.alone)
+				a.Notify()
+			}
+		})
+	}
 	if resource != nil {
 		icon = resource.Icon
-		if !t.kept {
-			b.Style(s.Italic(true)).OnPointer(func(ev ui.PointerEvent) {
-				if ev.Kind == ui.PointerPress && ev.Button == 0 && ev.Clicks == 2 {
-					a.panes.Keep(t.alone)
-					a.Notify()
-				}
-			})
-		}
 	} else if a.paneSession(t.alone) != nil {
 		status = func() {
 			type mark struct {
@@ -160,7 +160,7 @@ func (a *App) aloneTab(c *ui.Context, b ui.Element, t headerTab, tabs func() []h
 	kit.StripTabBodyWith(c, b, icon, status, t.title, hovered, i18n.T(c, "close"), close)
 	kit.Tooltip(c, b, t.title)
 	b.ContextMenu(func(m *ui.Menu) {
-		if resource != nil {
+		if resource != nil || a.navigation != nil {
 			keep := "workspace_tab_keep"
 			if t.kept {
 				keep = "workspace_tab_release"
@@ -168,6 +168,9 @@ func (a *App) aloneTab(c *ui.Context, b ui.Element, t headerTab, tabs func() []h
 			m.Item(i18n.T(c, keep)).OnClick(a.action(func() {
 				if t.kept {
 					a.panes.Release(t.alone)
+					if t.shown {
+						a.trackWorkspaceTab(t.alone, false)
+					}
 				} else {
 					a.panes.Keep(t.alone)
 				}
