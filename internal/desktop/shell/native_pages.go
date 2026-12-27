@@ -237,9 +237,12 @@ type WindowBinding struct {
 	// global session openers. Return true if this page handled the session.
 	OpenSession func(node, sessionID string) bool
 	Render      func(*ui.Context)
-	Slots       func() WorkspaceSlots
-	Sync        func()
-	Close       func()
+	// LayoutMain optionally places the complete page (including its header)
+	// beside peer cards. Mount primary once and apply card to each column.
+	LayoutMain func(c *ui.Context, primary func(), card func(ui.Element) ui.Element)
+	Slots      func() WorkspaceSlots
+	Sync       func()
+	Close      func()
 	// WelcomeTargets supplies draft destinations on the requested Node.
 	WelcomeTargets func(*ui.Context, string) []WelcomeTarget
 	// SidebarSections adds groups to the conversation sidebar above Pinned,

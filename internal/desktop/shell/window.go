@@ -309,7 +309,8 @@ func (a *App) route() pageRoute {
 
 func (a *App) mountPage(c *ui.Context, k pageRoute) {
 	main := ui.Column().Key("main").Style(s.Grow(1), s.MinWidth(0))
-	if !k.workspace {
+	layout := a.activeWindowBinding().LayoutMain
+	if !k.workspace && layout == nil {
 		main = a.contentCard(c, main)
 	}
 	if page := a.nativePage(a.Page); page != nil && page.Resource != "" && page.BindKeys != nil && k.project != nil {
@@ -329,9 +330,16 @@ func (a *App) mountPage(c *ui.Context, k pageRoute) {
 			a.split(c, main)
 			return
 		}
-		a.mainHeader(c)
-		content := ui.Column().Key("page-content").Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Align(s.Stretch), s.Overflow(s.Clip))
-		a.mainColumn(c, content, a.geometry.Peek())
+		primary := func() {
+			a.mainHeader(c)
+			content := ui.Column().Key("page-content").Style(s.Grow(1), s.MinHeight(0), s.MinWidth(0), s.Align(s.Stretch), s.Overflow(s.Clip))
+			a.mainColumn(c, content, a.geometry.Peek())
+		}
+		if layout != nil {
+			layout(c, primary, func(el ui.Element) ui.Element { return a.contentCard(c, el) })
+			return
+		}
+		primary()
 	})
 }
 
