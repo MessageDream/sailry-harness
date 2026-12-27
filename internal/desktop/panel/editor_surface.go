@@ -100,7 +100,7 @@ func (pr *Project) RenderDocumentEditor(c *ui.Context, path string, writable fun
 			changed()
 		}
 	}
-	pr.renderFileEditor(c, path, true, false, writable, save)
+	pr.renderFileEditor(c, path, true, false, writable, save, nil)
 	pr.ActionDialog(c)
 	// A retained editor can change without a shell frame. Track only the
 	// mounted document's state, not the contents of every open buffer.

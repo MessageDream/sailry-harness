@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/sailry/sailry-harness/internal/desktop/fileview"
 	"github.com/sailry/sailry-harness/internal/desktop/i18n"
 	"github.com/sailry/sailry-harness/internal/desktop/icons"
 	"github.com/sailry/sailry-harness/internal/desktop/kit"
@@ -138,7 +139,7 @@ func fitEditorControls(groups [][]editorControl, room float32) ([][]editorContro
 	}
 	return split(entries[:count]), split(entries[count:])
 }
-func (pr *Project) editorToolbar(c *ui.Context, path string, markdown, notebook, stacked bool) func() bool {
+func (pr *Project) editorToolbar(c *ui.Context, path string, markdown, notebook, stacked bool, split *fileview.SplitAction) func() bool {
 	item := pr.Files.item(path)
 	state := item.documentState()
 	bar := ui.Row().Key("toolbar").Style(style.Height(barHeight), style.Shrink(0), style.Margin(0, 8), style.Gap(4))
@@ -174,6 +175,9 @@ func (pr *Project) editorToolbar(c *ui.Context, path string, markdown, notebook,
 		preview := notebook && info.mode == 0
 		const historyWidth, formatWidth, titleWidth = 10 + 2*32, 10 + 132 + 32, 94
 		reserved := float32(8 + 32)
+		if split != nil {
+			reserved += 32
+		}
 		if !preview {
 			reserved += historyWidth
 		}
@@ -362,6 +366,7 @@ func (pr *Project) editorToolbar(c *ui.Context, path string, markdown, notebook,
 					}
 				})
 			}
+			split.Button(c, path)
 		})
 	})
 	return func() bool { return projected.Get().titled }

@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/sailry/sailry-harness/internal/desktop/fileview"
 	"github.com/sailry/sailry-harness/internal/desktop/i18n"
 	"github.com/sailry/sailry-harness/internal/desktop/icons"
 	"github.com/sailry/sailry-harness/internal/desktop/kit"
@@ -18,10 +19,10 @@ import (
 )
 
 func (pr *Project) liveFileEditor(c *ui.Context, path string, own bool) {
-	pr.renderFileEditor(c, path, own, false, nil, nil)
+	pr.renderFileEditor(c, path, own, false, nil, nil, nil)
 }
 
-func (pr *Project) renderFileEditor(c *ui.Context, path string, own, stacked bool, allowWrite func() bool, save func()) {
+func (pr *Project) renderFileEditor(c *ui.Context, path string, own, stacked bool, allowWrite func() bool, save func(), split *fileview.SplitAction) {
 	// Loading, replacing or closing a file changes the mounted document. Edits,
 	// focus changes, background updates and toolbar resizing must not do so.
 	active := ui.NewMemo(func() *fileItem {
@@ -83,6 +84,7 @@ func (pr *Project) renderFileEditor(c *ui.Context, path string, own, stacked boo
 						c.WriteClipboard(item.draftText())
 						kit.Copied(c)
 					})
+					split.Button(c, path)
 					popLabel, ok := i18n.Lookup(c, "files_preview_popout")
 					if !ok {
 						popLabel = i18n.T(c, "artifact_preview")
@@ -94,10 +96,10 @@ func (pr *Project) renderFileEditor(c *ui.Context, path string, own, stacked boo
 						pr.ApplyFileAction(c, FileAction{Kind: "files_open_system", Paths: []string{path}})
 					})
 				})
-				pr.editorToolbar(c, path, markdown, notebook, false)
+				pr.editorToolbar(c, path, markdown, notebook, false, nil)
 				titled = func() bool { return true }
 			} else {
-				titled = pr.editorToolbar(c, path, markdown, notebook, false)
+				titled = pr.editorToolbar(c, path, markdown, notebook, false, split)
 			}
 		}
 		ui.DynamicOn(func() bool { pr.updates.read(); return (markdown || notebook) && item.source == 0 }, func(document bool) {

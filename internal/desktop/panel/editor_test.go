@@ -631,7 +631,7 @@ func TestToolbarPressSurvivesEquivalentLockAndLayout(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		theme.Apply(c, "", theme.Light)
-		ui.Column().Style(style.Size(style.Fill)).Children(func() { pr.editorToolbar(c, path, true, false, false) })
+		ui.Column().Style(style.Size(style.Fill)).Children(func() { pr.editorToolbar(c, path, true, false, false, nil) })
 	}, 1400, 150)
 	defer tt.Close()
 	tt.SetLocale("en")

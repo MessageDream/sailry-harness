@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/sailry/sailry-harness/internal/desktop/conversation"
+	"github.com/sailry/sailry-harness/internal/desktop/fileview"
 	"github.com/sailry/sailry-harness/internal/desktop/i18n"
 	"github.com/sailry/sailry-harness/internal/desktop/icons"
 	"github.com/sailry/sailry-harness/internal/desktop/kit"
@@ -371,15 +372,13 @@ func (pr *Project) fileView(c *ui.Context, path string, own bool, open func(stri
 	case pr == nil:
 		resourceProjectPrompt(c, Files)
 	case tree == nil:
-		ui.Column().Key("file-document").Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0), style.Align(style.Stretch), style.Overflow(style.Clip)).Children(func() {
-			pr.FileEditor(c, path, own)
-		})
+		pr.fileDocument(c, path, own, nil)
 	default:
 		pair(c, "files", &pr.Files.side, filesLeast, path == "",
 			func(_, stacked bool) {
 				ui.Column().Key(path).Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
 					if stacked {
-						fileCard(c, closeFile, func() { pr.fileEditor(c, path, own, true) })
+						fileCard(c, closeFile, func() { pr.fileEditor(c, path, own, true, nil) })
 						return
 					}
 					pr.FileEditor(c, path, own)
@@ -390,10 +389,10 @@ func (pr *Project) fileView(c *ui.Context, path string, own bool, open func(stri
 
 // FileEditor shows a file using the project's shared editor state.
 func (pr *Project) FileEditor(c *ui.Context, path string, own bool) {
-	pr.fileEditor(c, path, own, false)
+	pr.fileEditor(c, path, own, false, nil)
 }
 
-func (pr *Project) fileEditor(c *ui.Context, path string, own, stacked bool) {
+func (pr *Project) fileEditor(c *ui.Context, path string, own, stacked bool, split *fileview.SplitAction) {
 	ui.DynamicOn(func() *fileDocumentPreview {
 		pr.updates.read()
 		if item := pr.Files.items[path]; item != nil {
@@ -402,7 +401,11 @@ func (pr *Project) fileEditor(c *ui.Context, path string, own, stacked bool) {
 		return nil
 	}, func(preview *fileDocumentPreview) {
 		if preview != nil {
-			preview.draw(c, &preview.view, stacked)
+			view := &preview.view
+			if split != nil {
+				view = &fileview.View{Split: split}
+			}
+			preview.draw(c, view, stacked)
 			return
 		}
 		if path != "" {
@@ -415,8 +418,8 @@ func (pr *Project) fileEditor(c *ui.Context, path string, own, stacked bool) {
 				}
 			})
 		}
-		if stacked && pr.Actions != nil {
-			pr.renderFileEditor(c, path, own, true, nil, nil)
+		if (stacked || split != nil) && pr.Actions != nil {
+			pr.renderFileEditor(c, path, own, stacked, nil, nil, split)
 			return
 		}
 		pr.filePreview(c, path, own)

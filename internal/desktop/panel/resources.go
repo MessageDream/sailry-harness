@@ -228,6 +228,7 @@ func RenderProjectResource(c *ui.Context, s *State, tab Tab) {
 
 // RenderFilePanelResource pairs the shared editor with the product's tree.
 func RenderFilePanelResource(c *ui.Context, s *State, tab Tab, tree func(*Project, *ui.Context, bool, func(string))) {
+	split := takeFilePreviewSplit(c)
 	pr := s.pr
 	if pr == nil {
 		resourceProjectPrompt(c, Files)
@@ -241,14 +242,14 @@ func RenderFilePanelResource(c *ui.Context, s *State, tab Tab, tree func(*Projec
 		return tab
 	}
 	if tree == nil {
-		ui.DynamicOn(current, func(t Tab) { pr.fileView(c, t.ID, s.owns(t), nil, nil, nil) })
+		ui.DynamicOn(current, func(t Tab) { pr.fileDocument(c, t.ID, s.owns(t), split) })
 		return
 	}
 	mountPair(c, "files", &pr.Files.side, filesLeast, func() bool { return current().ID == "" }, func(_, stacked bool) {
 		ui.DynamicOn(current, func(t Tab) {
 			ui.Column().Key(t.ID).Style(style.Grow(1), style.MinWidth(0), style.MinHeight(0)).Children(func() {
 				if !stacked {
-					pr.FileEditor(c, t.ID, s.owns(t))
+					pr.fileEditor(c, t.ID, s.owns(t), false, split)
 					return
 				}
 				fileCard(c, func() {
@@ -256,7 +257,7 @@ func RenderFilePanelResource(c *ui.Context, s *State, tab Tab, tree func(*Projec
 					if s.Focus != nil {
 						s.Focus(c)
 					}
-				}, func() { pr.fileEditor(c, t.ID, s.owns(t), true) })
+				}, func() { pr.fileEditor(c, t.ID, s.owns(t), true, split) })
 			})
 		})
 	}, func(bool) { tree(pr, c, s.owns(tab), func(path string) { s.showRelated(Tab{Kind: Files, ID: path}) }) })

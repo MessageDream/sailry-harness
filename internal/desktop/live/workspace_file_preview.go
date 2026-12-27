@@ -120,7 +120,7 @@ func (p *worktreeDocumentPreview) draw(c *ui.Context, view *fileview.View, r *Ru
 	r.mountWorkspacePreview(p, func() {
 		file := p.file
 		callbacks := fileview.Callbacks{
-			Insert: insert, Copy: copyText, PopOut: popOut,
+			Insert: insert, Copy: copyText, Split: view.Split, PopOut: popOut,
 			OpenExternal: open, Markdown: p.images.options(),
 			Render: func(c *ui.Context, _ conversation.File) bool {
 				if htmlFile(file.Path) {

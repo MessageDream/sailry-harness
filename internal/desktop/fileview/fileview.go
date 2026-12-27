@@ -14,6 +14,7 @@ import (
 // View owns the editor and gallery for one preview. Progress is the initial
 // fraction read, or zero if unknown. Use SetProgress while mounted.
 type View struct {
+	Split    *SplitAction
 	Progress float64
 	progress *ui.Signal[float64]
 	images   kit.Viewer[conversation.Image]
@@ -41,7 +42,7 @@ func (v *View) SetProgress(value float64) {
 	}
 }
 
-// Tools are a preview's actions: Insert, Copy, Download, PopOut, Open.
+// Tools are a preview's actions: Insert, Copy, Download, Split, PopOut, Open.
 func Tools(c *ui.Context, f conversation.File, cb Callbacks) {
 	ui.Dynamic(func() {
 		if cb.Insert != nil {
@@ -58,6 +59,7 @@ func Tools(c *ui.Context, f conversation.File, cb Callbacks) {
 		if cb.Download != nil {
 			kit.IconButton(c, icons.Download, i18n.T(c, "files_download"), 28, false).Key("download").OnClick(cb.Download)
 		}
+		cb.Split.Button(c, f.Path)
 		if cb.PopOut != nil {
 			label, ok := i18n.Lookup(c, "files_preview_popout")
 			if !ok {
