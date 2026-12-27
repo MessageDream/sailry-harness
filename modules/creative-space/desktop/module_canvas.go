@@ -21,13 +21,18 @@ func RenderModuleCanvas(c *ui.Context, state *native.PanelState) {
 	mount := ui.Column().Key("module-canvas").Style(st.Size(st.Fill), st.MinWidth(0), st.MinHeight(0), st.Overflow(st.Clip))
 	w.moduleCanvas = mount
 	w.sync()
-	w.app.Notify()
+	// Mount and cleanup run while the view is being built. Refresh the
+	// sidebar's board list after layout, outside the reactive render pass.
+	refresh := func() {
+		if w.ctx.Err() == nil {
+			w.app.Notify()
+		}
+	}
+	w.app.AfterPresentation(refresh)
 	ui.OnCleanup(func() {
 		if w.moduleCanvas == mount {
 			w.moduleCanvas = ui.Element{}
-			if w.ctx.Err() == nil {
-				w.app.Notify()
-			}
+			w.app.AfterPresentation(refresh)
 		}
 	})
 	mount.Children(func() { w.renderPanelWithKey(c, w.boardKey) })
