@@ -32,7 +32,7 @@ func (a *App) saveOverview(r *workspaceResume, t panes.Target) {
 		if !slices.Contains(tabs, tab) {
 			return
 		}
-		choice = overviewChoice{Active: active == tab, Open: open}
+		choice = overviewChoice{Active: active == tab, Open: !a.panels.sharedLayout && open}
 	}
 	if r.Overviews == nil {
 		r.Overviews = map[string]overviewChoice{}
@@ -65,6 +65,7 @@ func (a *App) syncFocusedOverview() {
 	if !restoring && len(a.Panel.Tabs) > 0 {
 		return
 	}
+	wasOpen := a.PanelOpen
 	if !a.openOverview(key) {
 		delete(p.overviewSeen, key)
 		return
@@ -74,6 +75,9 @@ func (a *App) syncFocusedOverview() {
 			a.Panel.Show(previous)
 		}
 		a.PanelOpen = saved.Open
+	}
+	if p.sharedLayout {
+		a.PanelOpen = wasOpen
 	}
 }
 

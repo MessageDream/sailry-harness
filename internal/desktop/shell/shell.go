@@ -623,7 +623,7 @@ func (a *App) frame(c *ui.Context, _ ui.Element) frame {
 	} else {
 		f.panelW = ClampPanel(a.PanelWidth, f.window, nav)
 	}
-	if a.workspaceDetails() || a.wideNativePanel() || a.scopedNativePanelWidth() {
+	if a.usesPluginPanelWidth() {
 		f.panelW = a.clampPluginDetails(a.pluginWorkspacePrefs().Width, f.window, nav)
 	}
 	// A narrow window may borrow space from the list, but must never
@@ -938,6 +938,9 @@ func (a *App) panelWidthCustomized() bool {
 }
 
 func (a *App) defaultPanelWidth(room float32) float32 {
+	if a.panels.sharedLayout {
+		return PanelMin
+	}
 	if w := a.Panel.ActiveDefaultWidth(room); w > 0 {
 		return w
 	}

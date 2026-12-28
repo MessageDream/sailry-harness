@@ -36,6 +36,7 @@ type moduleProjectRef struct {
 // conversationPanels are the window's panels by owner: a conversation's ID,
 // or a main terminal pane's terminalPanel key.
 type conversationPanels struct {
+	sharedLayout    bool
 	focusedOnly     bool
 	overviewSeen    map[string]bool
 	pendingOverview map[string]overviewChoice
@@ -867,8 +868,10 @@ func (a *App) MountPanel() {
 					active = kept.Active
 				}
 				a.Panel.Mount(tabs, active)
-				a.PanelOpen = a.PanelOpen || kept.Open
-				if kept.Width > 0 {
+				if !p.sharedLayout {
+					a.PanelOpen = a.PanelOpen || kept.Open
+				}
+				if !p.sharedLayout && kept.Width > 0 {
 					a.PanelWidth = max(kept.Width, PanelMin)
 					a.panelResized = true
 				}
@@ -885,14 +888,16 @@ func (a *App) MountPanel() {
 				kept = &ConversationPanel{}
 			}
 			a.Panel.MountWithHistory(kept.Tabs, kept.Active, kept.History)
-			a.PanelOpen = kept.Open
-			if kept.Width > 0 {
-				a.PanelWidth = max(kept.Width, PanelMin)
-				a.panelResized = true
-			} else {
-				a.PanelWidth = 0
-				a.panelAutoWidth = 0
-				a.panelResized = false
+			if !p.sharedLayout {
+				a.PanelOpen = kept.Open
+				if kept.Width > 0 {
+					a.PanelWidth = max(kept.Width, PanelMin)
+					a.panelResized = true
+				} else {
+					a.PanelWidth = 0
+					a.panelAutoWidth = 0
+					a.panelResized = false
+				}
 			}
 		}
 		p.mounted, p.project, p.focusMain = selected, nil, false
@@ -932,6 +937,9 @@ func (a *App) sharedPanelItem(pr *panel.Project, t panel.Tab) bool {
 }
 
 func (a *App) park(id string, kept *ConversationPanel) {
+	if a.panels.sharedLayout {
+		kept.Open, kept.Width = false, 0
+	}
 	if a.panels.parked == nil {
 		a.panels.parked = map[string]*ConversationPanel{}
 	}
@@ -1243,7 +1251,7 @@ func (a *App) DropPanel(id string) {
 func (a *App) dropPanePanel(t panes.Target) {
 	owner := panePanelKey(t)
 	a.DropPanel(owner)
-	if owner == a.panels.mounted {
+	if !a.panels.sharedLayout && owner == a.panels.mounted {
 		a.PanelOpen = false
 	}
 }

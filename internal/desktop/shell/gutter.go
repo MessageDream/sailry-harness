@@ -94,7 +94,7 @@ func (a *App) resizeColumn(left bool, dx float32, reset bool) bool {
 		return apply(&a.NavWidth, NavWidth, dx, clamp)
 	}
 	nav := (f.navWidth*f.nav+f.rail)*f.zoom - RailWidth
-	if a.workspaceDetails() || a.wideNativePanel() || a.scopedNativePanelWidth() {
+	if a.usesPluginPanelWidth() {
 		width := &a.pluginWorkspacePrefs().Width
 		clamp := func(v float32) float32 { return a.clampPluginDetails(v, f.window, nav) }
 		if !apply(width, a.pluginDetailsDefault, -dx, clamp) {

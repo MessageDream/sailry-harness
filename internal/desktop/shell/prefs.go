@@ -25,10 +25,11 @@ import (
 // live window neither reads Features and Unpinned nor changes them: it
 // writes back the ones it loaded.
 type Prefs struct {
-	GroupHeights map[string]float32 `json:"groupHeights,omitempty"`
-	Resume       *workspaceResume   `json:"resume,omitempty"`
-	NavWidth     float32            `json:"navWidth"`
-	NavOpen      bool               `json:"navOpen"`
+	SharedPanelLayout bool               `json:"sharedPanelLayout,omitempty"`
+	GroupHeights      map[string]float32 `json:"groupHeights,omitempty"`
+	Resume            *workspaceResume   `json:"resume,omitempty"`
+	NavWidth          float32            `json:"navWidth"`
+	NavOpen           bool               `json:"navOpen"`
 	// OverviewHidden is retained for profiles shared with older versions.
 	OverviewHidden bool        `json:"overviewHidden,omitempty"`
 	PanelWidth     float32     `json:"panelWidth"`
@@ -216,6 +217,9 @@ func (a *App) prefs() Prefs {
 		// An unsent chat's panel does not outlive the window.
 		p.PanelTabs, p.PanelTab, p.PanelOpen = nil, panel.Tab{}, false
 	}
+	if a.panels.sharedLayout {
+		p.SharedPanelLayout, p.PanelOpen = true, a.PanelOpen
+	}
 	if a.Preview {
 		p.Features, p.Unpinned = slices.Clone(a.features), a.unpinnedList()
 		p.SessionOrder = sidebar.Sort(a.Settings.Model.SessionOrder).Preference()
@@ -251,6 +255,7 @@ func (a *App) SetPrefs(p Prefs) {
 	}
 	a.DiffSplit, a.ListShare = p.DiffSplit, p.ListShare
 	a.restorePanels(p)
+	a.restoreSharedPanelLayout(p)
 	a.Sidebar.SetCollapsed(p.Collapsed)
 	if a.Preview {
 		// Merged as a profile's are: a saved order keeps the fixed features
