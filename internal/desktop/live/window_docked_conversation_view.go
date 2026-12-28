@@ -70,7 +70,7 @@ func (mounted *windowDockedConversation) header(c *ui.Context, heading string) {
 				if o.model == nil {
 					return owner{}
 				}
-				return owner{o.scope, app.CapturePanelHost(o.scope), true}
+				return owner{o.scope, app.OverviewHost(o.scope), true}
 			})
 			ui.Dynamic(func() {
 				where := surface.Get()

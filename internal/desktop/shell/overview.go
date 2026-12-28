@@ -24,7 +24,7 @@ func overviewTab(host PanelHost) panel.Tab {
 // is compacted. Two different pages can legitimately use the same scope name.
 func (a *App) publishOverview(c *ui.Context, key string, o *composer.Overview) *overviewPopover {
 	entry := a.overviewEntry(key)
-	host := a.CapturePanelHost(key)
+	host := a.OverviewHost(key)
 	if entry.host != host {
 		entry.close()
 		entry = &overviewPopover{host: host, shown: true, act: entry.act}
