@@ -326,8 +326,8 @@ func (r *Runtime) ensureConversationSelection() {
 	}
 	defer r.fallBackSelection(selected)
 	focused := app.FocusedConversation()
-	if focused == "" && selected != "" {
-		// An independent terminal owns the main workspace.
+	if focused == "" && (selected != "" || app.ActiveWorkspacePane().ID != "") {
+		// A restored module can own focus before any session was selected.
 		return
 	}
 	if app.Data.Find(focused) != nil {

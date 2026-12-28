@@ -109,6 +109,10 @@ func (a *App) restoreWorkspace(r *workspaceResume) {
 	}
 	a.Navigate(ConversationPage)
 	w.seen = a.Sidebar.Selected
+	if active.Kind != panes.Session {
+		// followPanes compares both fields when detecting a sidebar click.
+		w.bind(session(w.seen), a.Sidebar.SelectedNode())
+	}
 	// The launch selection was never focused by the user. Do not let
 	// focusPane remember it over the restored focus of a background tab.
 	w.Active = panes.Target{}

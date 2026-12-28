@@ -45,8 +45,10 @@ func TestWorkspaceResume(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := newWindow()
+	b.Sidebar.SelectOn("previous-host", "background-session")
 	b.SetPrefs(LoadPrefs(dir))
 	b.followSelection()
+	b.followPanes()
 	if !b.WorkspaceResumed() || b.panes.Active != y || len(b.panes.Groups) != 2 || b.panes.Groups[0].Sizes[1] != .67 || b.panes.Groups[1].Axis != panes.Column || !slices.Equal(b.panes.order, a.panes.order) {
 		t.Fatalf("lost layout: %+v", b.panes)
 	}
