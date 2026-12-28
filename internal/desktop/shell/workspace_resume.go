@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
@@ -13,10 +14,11 @@ type paneLocator struct {
 }
 
 type workspaceResume struct {
-	Active   panes.Target   `json:"active,omitzero"`
-	Passing  panes.Target   `json:"passing,omitzero"`
-	Focus    []panes.Target `json:"focus,omitempty"`
-	Surfaces []paneLocator  `json:"surfaces,omitempty"`
+	Overviews map[string]overviewChoice `json:"overviews,omitempty"`
+	Active    panes.Target              `json:"active,omitzero"`
+	Passing   panes.Target              `json:"passing,omitzero"`
+	Focus     []panes.Target            `json:"focus,omitempty"`
+	Surfaces  []paneLocator             `json:"surfaces,omitempty"`
 }
 
 // EnableWorkspaceRestore opts a window into resuming its workspace instead
@@ -43,6 +45,7 @@ func (a *App) workspaceSnapshot(p Prefs) *workspaceResume {
 			return
 		}
 		seen[t] = true
+		a.saveOverview(r, t)
 		if pane := a.workspacePane(t.Kind); pane != nil && pane.Save != nil && pane.Exists(a, t.ID) {
 			if state := pane.Save(a, t.ID); state != "" {
 				r.Surfaces = append(r.Surfaces, paneLocator{t, state})
@@ -67,6 +70,9 @@ func (a *App) restoreWorkspace(r *workspaceResume) {
 	if r == nil || !a.WorkspaceRestoreEnabled() {
 		a.prunePanes()
 		return
+	}
+	if !a.WorkspaceResumed() {
+		a.panels.pendingOverview = maps.Clone(r.Overviews)
 	}
 	w := &a.panes
 	valid := func(t panes.Target) bool {

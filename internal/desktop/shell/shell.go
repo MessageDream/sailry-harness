@@ -519,6 +519,7 @@ func (a *App) syncWindow(c *ui.Context) {
 	if a.hasModulePagePanel() && !a.panelMounted() {
 		a.MountPanel()
 	}
+	a.syncFocusedOverview()
 	a.handOverFocus(c)
 	if (a.Page == ConversationPage && (a.sampled() || a.panels.mounted == boundConversation)) || a.hasModulePagePanel() {
 		a.syncPanel()

@@ -36,8 +36,10 @@ type moduleProjectRef struct {
 // conversationPanels are the window's panels by owner: a conversation's ID,
 // or a main terminal pane's terminalPanel key.
 type conversationPanels struct {
-	focusedOnly    bool
-	moduleBrowsers map[panel.Tab]PanelHost
+	focusedOnly     bool
+	overviewSeen    map[string]bool
+	pendingOverview map[string]overviewChoice
+	moduleBrowsers  map[panel.Tab]PanelHost
 	// mounted is the owner whose panel the State holds, "" before the first
 	// one.
 	mounted           string
@@ -1202,6 +1204,8 @@ func (a *App) CloseModulePanelTab(t panel.Tab) bool {
 // DropPanel forgets a conversation's panel, as when the conversation is
 // deleted or archived. The owner of what its tabs show closes that first.
 func (a *App) DropPanel(id string) {
+	delete(a.panels.overviewSeen, id)
+	delete(a.panels.pendingOverview, id)
 	if a.panels.splitMounted {
 		a.syncSplitPanelTabs("")
 	}
@@ -1272,7 +1276,7 @@ func (a *App) savedPanels() map[string]ConversationPanel {
 // keepsPanel reports whether a conversation's panel is saved.
 func (a *App) keepsPanel(id string) bool {
 	if strings.HasPrefix(id, "page/") {
-		return false
+		return a.keepsWorkspaceScope(id)
 	}
 	if t, ok := panePanelTarget(id); ok {
 		return a.paneExists(t)

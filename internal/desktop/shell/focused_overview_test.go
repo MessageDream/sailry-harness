@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/sailry/sailry-harness/internal/desktop/composer"
 	"github.com/sailry/sailry-harness/internal/desktop/icons"
+	"github.com/sailry/sailry-harness/internal/desktop/panel"
 	"github.com/sailry/sailry-harness/internal/desktop/panes"
 	"github.com/sailry/sailry-harness/internal/desktop/preview"
 	"github.com/sailry/sailry-harness/internal/desktop/uitest"
@@ -43,6 +44,7 @@ func TestFocusedSplitOverviewRetainsPublisher(t *testing.T) {
 	})
 	a := NewWithAssembly(preview.Load(), assembly)
 	a.EnableFocusedPanels()
+	a.EnableWorkspaceRestore()
 	if !a.OpenWorkspaceTarget(left, true) {
 		t.Fatal("open room")
 	}
@@ -53,13 +55,29 @@ func TestFocusedSplitOverviewRetainsPublisher(t *testing.T) {
 		t.Fatal("split")
 	}
 	tt.Frame()
-	if !a.RevealOverview(scope) {
-		t.Fatal("open overview")
+	if !a.PanelOpen || a.Panel.Active.Kind != overviewKind {
+		t.Fatal("blank contact must open its own overview without a message")
 	}
 	a.Notify()
 	tt.Frame()
 	if !tt.HasText("Contact details") {
 		t.Fatal("initial overview missing")
+	}
+	if !a.OpenWorkspaceTarget(left, true) {
+		t.Fatal("focus room")
+	}
+	tt.Frame()
+	a.RevealPanel()
+	a.Panel.Open(panel.Browser)
+	if got := a.Prefs().PanelOf; got != "page/page:rooms#room:a" {
+		t.Fatalf("lost page panel %q", got)
+	}
+	if !a.OpenWorkspaceTarget(right, true) {
+		t.Fatal("focus contact")
+	}
+	tt.Frame()
+	if got := a.Prefs().Panels["page/page:rooms#room:a"].Active.Kind; got != panel.Browser {
+		t.Fatalf("lost parked browser: %q", got)
 	}
 	entry := a.overviews[scope]
 	if got := a.OverviewHost("room:a"); got != a.panePanelHost(left) || a.ShowsPanelHost(got) {
@@ -86,5 +104,39 @@ func TestFocusedSplitOverviewRetainsPublisher(t *testing.T) {
 		if !tt.HasText("Contact details") || tt.HasText("Unavailable") {
 			t.Fatal("contact overview required a second notification")
 		}
+	}
+
+	// A restored overview is an intent, never a serialized render function.
+	a.Panel.Open(panel.Browser)
+	a.Notify()
+	tt.Frame()
+	if a.Panel.Active.Kind != panel.Browser {
+		t.Fatalf("browser replaced: %v", a.Panel.Active)
+	}
+	restore := func(p Prefs, want panel.Kind) {
+		t.Helper()
+		b := NewWithAssembly(preview.Load(), assembly)
+		b.EnableFocusedPanels()
+		b.EnableWorkspaceRestore()
+		b.SetPrefs(p)
+		win := uitest.Fast(b.View, 1686, 950, "en")
+		defer win.Close()
+		win.Frame()
+		win.Frame()
+		if b.Panel.Active.Kind != want || !b.PanelOpen || !b.Panel.IsModuleTab(overviewTab(b.OverviewHost(scope))) {
+			t.Fatalf("restored wrong tab: active %v tabs %v open %t want %s", b.Panel.Active, b.Panel.Tabs, b.PanelOpen, want)
+		}
+		if want == overviewKind && !win.HasText("Contact details") {
+			t.Fatal("missing restored details")
+		}
+	}
+	restore(a.Prefs(), panel.Browser)
+	a.RevealOverview(scope)
+	restore(a.Prefs(), overviewKind)
+	a.foldConversationPanel()
+	a.Notify()
+	tt.Frame()
+	if a.PanelOpen {
+		t.Fatal("reopened a folded panel")
 	}
 }
