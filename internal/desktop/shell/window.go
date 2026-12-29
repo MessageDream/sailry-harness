@@ -231,8 +231,8 @@ func (a *App) View(c *ui.Context) {
 		})
 	})
 	a.overlays(c)
-	ui.DynamicOn(func() bool { a.Observe(); return a.workspaceOverlay.show != nil }, func(open bool) {
-		if open {
+	ui.DynamicOn(func() uint64 { a.Observe(); return a.workspaceOverlay.id }, func(id uint64) {
+		if id != 0 {
 			a.renderWorkspaceOverlay(c)
 		}
 	})

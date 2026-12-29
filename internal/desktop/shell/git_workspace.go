@@ -6,25 +6,46 @@ import (
 )
 
 type workspaceOverlay struct {
+	id    uint64
+	next  uint64
 	show  func(*ui.Context) bool
 	close func()
 }
 
+func (a *App) resetWorkspaceOverlay() {
+	release := a.workspaceOverlay.close
+	a.workspaceOverlay.id = 0
+	a.workspaceOverlay.show = nil
+	a.workspaceOverlay.close = nil
+	if release != nil {
+		release()
+	}
+}
+
 func (a *App) SetWorkspaceOverlay(show func(*ui.Context) bool, close func()) {
-	a.closeWorkspaceOverlay()
-	a.workspaceOverlay = workspaceOverlay{show: show, close: close}
+	a.resetWorkspaceOverlay()
+	if show == nil {
+		a.Notify()
+		return
+	}
+	a.workspaceOverlay.next++
+	a.workspaceOverlay.id = a.workspaceOverlay.next
+	a.workspaceOverlay.show = show
+	a.workspaceOverlay.close = close
+	a.Notify()
 }
 
 func (a *App) closeWorkspaceOverlay() {
-	if release := a.workspaceOverlay.close; release != nil {
-		release()
+	wasOpen := a.workspaceOverlay.id != 0 || a.workspaceOverlay.show != nil || a.workspaceOverlay.close != nil
+	a.resetWorkspaceOverlay()
+	if wasOpen {
+		a.Notify()
 	}
-	a.workspaceOverlay = workspaceOverlay{}
 }
 
 func (a *App) renderWorkspaceOverlay(c *ui.Context) {
 	if show := a.workspaceOverlay.show; show != nil && !show(c) {
-		a.closeWorkspaceOverlay()
+		a.resetWorkspaceOverlay()
 	}
 }
 
