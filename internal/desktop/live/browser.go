@@ -3,6 +3,7 @@ package live
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"slices"
@@ -181,7 +182,8 @@ func (r *Runtime) SetWebViewWindow(window *mygo.Window) {
 		r.browser.persistent = r.browserPersistent()
 		r.App.Panel.BrowserActions = &panel.BrowserActions{Available: r.panelBrowserAvailable, View: r.browserView, Page: r.browserPage, Navigate: r.browserNavigate,
 			Back: func(id string) { r.browserStep(id, -1) }, Forward: func(id string) { r.browserStep(id, 1) }, Reload: func(id string) { r.browserStep(id, 0) },
-			Stop: r.browserStop, Pick: r.browserPickToggle, Inspect: r.browserInspect, Settings: r.browserSettings, Release: r.releaseBrowserTab}
+			Stop: r.browserStop, Pick: r.browserPickToggle, Inspect: r.browserInspect, Settings: r.browserSettings, Release: r.releaseBrowserTab,
+			ReadText: r.browserReadText, ToolbarActions: r.browserToolbarActions}
 	}
 	r.App.Panel.SetDocumentView(r.sessionDocumentView)
 	if r.attachments != nil && r.attachments.native.DocumentView == nil {
@@ -837,6 +839,50 @@ func (r *Runtime) browserStop(id string) {
 	if tab.view != nil && !tab.view.IsDestroyed() {
 		tab.view.Page().Stop()
 	}
+}
+
+// browserReadText asynchronously extracts visible plain text from one loaded tab.
+func (r *Runtime) browserReadText(id string, done func(panel.BrowserPageContent, error)) {
+	if done == nil {
+		return
+	}
+	if r.browser == nil {
+		done(panel.BrowserPageContent{}, errors.New("browser unavailable"))
+		return
+	}
+	tab := r.browser.tabs[id]
+	if tab == nil || tab.view == nil || tab.view.IsDestroyed() {
+		done(panel.BrowserPageContent{}, errors.New("browser tab is not loaded"))
+		return
+	}
+	view := tab.view
+	fallbackURL, fallbackTitle := tab.url, tab.title
+	req, _ := json.Marshal(map[string]any{"action": "read_text", "max_chars": 262144})
+	go func() {
+		val, fail := browserEvaluate(context.Background(), view, req)
+		if fail != nil {
+			msg := "failed to read browser page text"
+			if fail.Err != nil && strings.TrimSpace(fail.Err.Message) != "" {
+				msg = fail.Err.Message
+			}
+			r.enqueue(func(*ui.Context) { done(panel.BrowserPageContent{}, errors.New(msg)) })
+			return
+		}
+		str := func(raw any, fallback string) string {
+			if s, ok := raw.(string); ok {
+				return s
+			}
+			return fallback
+		}
+		truncated, _ := val["truncated"].(bool)
+		content := panel.BrowserPageContent{
+			URL:       str(val["url"], fallbackURL),
+			Title:     str(val["title"], fallbackTitle),
+			Text:      str(val["text"], ""),
+			Truncated: truncated,
+		}
+		r.enqueue(func(*ui.Context) { done(content, nil) })
+	}()
 }
 
 // browserInspect opens or closes the web inspector of a tab's page.

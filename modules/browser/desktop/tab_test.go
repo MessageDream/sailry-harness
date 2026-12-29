@@ -350,3 +350,45 @@ func TestPanelAddMenuAndModulePageShortcutOpenMultipleBrowsers(t *testing.T) {
 		t.Fatalf("second Cmd+T on module page: page=%q tabs=%v active=%v", app.Page, app.Panel.Tabs, app.Panel.Active)
 	}
 }
+
+func TestBrowserToolbarActionsDisableWhileLoadingAndCaptureText(t *testing.T) {
+	assembly := shell.Assemble(Register)
+	assembly.EnableProjects = true
+	app := shell.NewWithAssembly(preview.Load(), assembly)
+	app.BindPanelResources(assembly, shell.PanelResourceHost{BindBrowser: func() {}})
+	state := app.Panel
+	current := panel.BrowserPage{Address: "https://example.test/case", Title: "Sample", Loading: true}
+	var got panel.BrowserPageContent
+	state.Live = true
+	state.BrowserActions = &panel.BrowserActions{
+		Page: func(string) panel.BrowserPage { return current },
+		View: func(*ui.Context, string) bool { return true },
+		ReadText: func(_ string, done func(panel.BrowserPageContent, error)) {
+			done(panel.BrowserPageContent{URL: current.Address, Title: current.Title, Text: "captured body"}, nil)
+		},
+		ToolbarActions: []panel.BrowserToolbarAction{{
+			ID:      "capture",
+			Label:   "Capture",
+			Tooltip: "Read visible text",
+			OnClick: func(_ *ui.Context, content panel.BrowserPageContent) { got = content },
+		}},
+	}
+	app.PanelOpen = true
+	state.Open(panel.Browser)
+	tester := ui.NewTester(func() { app.View(ui.Current()) }, 1280, 800)
+	t.Cleanup(tester.Close)
+	tester.SetLocale("en")
+	tester.Frame()
+	if btn, ok := tester.AccessByRole(ui.RoleButton, "Capture"); !ok || !btn.Disabled {
+		t.Fatalf("expected Capture button disabled while loading, ok=%v btn=%+v", ok, btn)
+	}
+	current.Loading = false
+	app.Notify()
+	tester.Frame()
+	if err := tester.Click("Capture"); err != nil {
+		t.Fatalf("click Capture: %v", err)
+	}
+	if got.Text != "captured body" || got.URL != current.Address {
+		t.Fatalf("unexpected captured content: %+v", got)
+	}
+}

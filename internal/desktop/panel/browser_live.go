@@ -24,6 +24,23 @@ type BrowserPage struct {
 	Picking bool
 }
 
+// BrowserPageContent carries plain visible text extracted from one loaded page.
+type BrowserPageContent struct {
+	URL       string
+	Title     string
+	Text      string
+	Truncated bool
+}
+
+// BrowserToolbarAction adds a host-provided button to the browser toolbar.
+type BrowserToolbarAction struct {
+	ID      string
+	Label   string
+	Tooltip string
+	Enabled func(BrowserPage) bool
+	OnClick func(*ui.Context, BrowserPageContent)
+}
+
 // BrowserActions connects the browser tabs to their pages. View builds a
 // tab's page and reports whether there is one to show.
 type BrowserActions struct {
@@ -44,6 +61,10 @@ type BrowserActions struct {
 	Release  func(string)
 	// Available reports whether the window can mount a live browser.
 	Available func() bool
+	// ReadText asynchronously reads visible plain text from one tab's page.
+	ReadText func(id string, done func(BrowserPageContent, error))
+	// ToolbarActions holds optional host-contributed toolbar buttons.
+	ToolbarActions []BrowserToolbarAction
 }
 
 // AddBrowser opens another browser tab, shown or behind the active one, and

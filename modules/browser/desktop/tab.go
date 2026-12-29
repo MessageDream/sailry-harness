@@ -131,6 +131,38 @@ func renderBrowser(c *ui.Context, state *panel.State, tab panel.Tab, observe fun
 					x.OnClick(func() { a.Pick(tab.ID) })
 				})
 			}
+			for _, action := range a.ToolbarActions {
+				act := action
+				if act.Label == "" || act.OnClick == nil {
+					continue
+				}
+				enabled := ui.NewMemo(func() bool {
+					p := page.Get()
+					if p.Address == "" || p.Loading || p.Error != "" {
+						return false
+					}
+					return act.Enabled == nil || act.Enabled(p)
+				})
+				ui.Dynamic(func() {
+					avail := enabled.Get()
+					btn := kit.Secondary(c, act.Label).Key("browser-act-" + act.ID).Disabled(!avail)
+					if act.Tooltip != "" {
+						kit.Tooltip(c, btn, act.Tooltip)
+					}
+					btn.OnClick(func() {
+						if a.ReadText == nil {
+							return
+						}
+						a.ReadText(tab.ID, func(content panel.BrowserPageContent, err error) {
+							if err != nil {
+								kit.Toast(c, kit.Failed, err.Error())
+								return
+							}
+							act.OnClick(c, content)
+						})
+					})
+				})
+			}
 			ui.Dynamic(func() {
 				kit.MenuButton(c, "browser-more", func(x ui.Element) {
 					kit.IconLook(c, x, icons.EllipsisVertical, i18n.T(c, "more"), "", 28, false)

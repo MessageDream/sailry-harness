@@ -39,6 +39,30 @@
       }
       return JSON.stringify({ ready });
     }
+    if (request.action === "read_text") {
+      const maxChars = Math.min(Math.max(Number(request.max_chars) || 262144, 1024), 262144);
+      const skipTags = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "INPUT", "TEXTAREA", "SELECT", "OPTION", "TEMPLATE"]);
+      const parts = [];
+      let len = 0, visited = 0, truncated = false;
+      const walker = doc.createTreeWalker(doc.body || doc.documentElement, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode() && visited++ < 40000) {
+        const node = walker.currentNode;
+        const parent = node.parentElement;
+        if (!parent || skipTags.has(parent.tagName)) continue;
+        const st = view.getComputedStyle(parent);
+        if (st.display === "none" || st.visibility === "hidden") continue;
+        const txt = node.textContent.trim();
+        if (!txt) continue;
+        if (len + txt.length + 1 > maxChars) {
+          parts.push(txt.slice(0, Math.max(0, maxChars - len)));
+          truncated = true;
+          break;
+        }
+        parts.push(txt);
+        len += txt.length + 1;
+      }
+      return JSON.stringify({ url: view.location.href, title: doc.title || "", text: parts.join("\n"), truncated });
+    }
     if (request.action === "read") {
       const elements = [];
       const nodes = new Map();

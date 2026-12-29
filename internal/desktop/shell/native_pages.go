@@ -48,6 +48,7 @@ type Assembly struct {
 	TerminalRuntime           func(TerminalRuntimeHost) TerminalRuntimeBinding
 	CitationRenderer          func(*ui.Context, *CitationView)
 	BrowserSourceCall         func(protocol.Session, string) *protocol.NativeModuleCall
+	BrowserToolbarActions     []panel.BrowserToolbarAction
 	ProjectOverviewRenderer   ProjectOverviewRenderer
 	WelcomeRenderer           WelcomeRenderer
 	WelcomeModalRenderer      WelcomeModalRenderer
