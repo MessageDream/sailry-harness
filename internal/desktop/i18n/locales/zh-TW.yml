@@ -2474,3 +2474,4 @@ plugins_version: 版本
 plugins_already_installed: 已安裝
 plugins_name: 包名稱
 plugins_read_failed: 無法讀取外掛資訊
+workspace_open_in_tab: 分頁中檢視

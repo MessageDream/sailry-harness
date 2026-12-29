@@ -2474,3 +2474,4 @@ plugins_version: Versión
 plugins_already_installed: Instalado
 plugins_name: Nombre del paquete
 plugins_read_failed: No se pudo leer la información del plugin
+workspace_open_in_tab: Ver en pestaña

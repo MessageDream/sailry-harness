@@ -2474,3 +2474,4 @@ plugins_version: 버전
 plugins_already_installed: 설치됨
 plugins_name: 패키지 이름
 plugins_read_failed: 플러그인 정보를 읽을 수 없음
+workspace_open_in_tab: 탭에서 보기

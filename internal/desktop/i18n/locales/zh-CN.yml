@@ -2474,3 +2474,4 @@ plugins_version: 版本
 plugins_already_installed: 已安装
 plugins_name: 包名称
 plugins_read_failed: 无法读取插件信息
+workspace_open_in_tab: 标签中查看

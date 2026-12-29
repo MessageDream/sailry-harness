@@ -2502,3 +2502,4 @@ plugins_version
 plugins_already_installed
 plugins_name
 plugins_read_failed
+workspace_open_in_tab

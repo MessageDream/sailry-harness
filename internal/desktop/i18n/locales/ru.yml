@@ -2474,3 +2474,4 @@ plugins_version: Версия
 plugins_already_installed: Установлено
 plugins_name: Имя пакета
 plugins_read_failed: Не удалось прочитать информацию о плагине
+workspace_open_in_tab: Открыть во вкладке

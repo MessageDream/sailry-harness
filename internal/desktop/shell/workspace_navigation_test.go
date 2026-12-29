@@ -81,9 +81,21 @@ func TestWorkspaceNavigationSection(t *testing.T) {
 		t.Fatal("passing session displaced kept tab")
 	}
 	a.mainLayoutWidth = 1200
-	row().Menu[1].Run()
+	menu := row().Menu
+	if len(menu) < 3 {
+		t.Fatalf("expected open-in-tab entry below split down, got %+v", menu)
+	}
+	menu[1].Run()
 	if g := a.panes.Displayed(); g == nil || g.Axis != panes.Column || !slices.Contains(a.panes.Kept, session(preview.Big)) {
 		t.Fatal("split did not retain both surfaces")
+	}
+	// Even while target is focused inside the split, open-in-tab remains offered.
+	if len(row().Menu) == 0 || row().Menu[0].Label != menu[2].Label {
+		t.Fatalf("expected open-in-tab entry for focused split pane, got %+v", row().Menu)
+	}
+	row().Menu[0].Run()
+	if a.panes.Group(target) >= 0 || a.ActiveWorkspacePane() != target || !slices.Contains(a.panes.Kept, target) {
+		t.Fatalf("open in tab did not detach and focus kept tab: group=%d active=%v kept=%v", a.panes.Group(target), a.ActiveWorkspacePane(), a.panes.Kept)
 	}
 }
 

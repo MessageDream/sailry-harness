@@ -2474,3 +2474,4 @@ plugins_version: Version
 plugins_already_installed: Installé
 plugins_name: Nom du paquet
 plugins_read_failed: Impossible de lire les informations du plugin
+workspace_open_in_tab: Ouvrir dans un onglet

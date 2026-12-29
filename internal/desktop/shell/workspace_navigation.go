@@ -131,7 +131,18 @@ func (a *App) workspaceRow(c *ui.Context, row *SidebarSectionRow, open func()) {
 	}
 	if a.canOfferSidebarSplit(target) {
 		row.Menu = append(a.splitEntries(c, resolve), row.Menu...)
+	} else if a.panes.Group(target) >= 0 {
+		row.Menu = append([]SidebarMenuEntry{a.openInTabEntry(c, resolve)}, row.Menu...)
 	}
+}
+
+func (a *App) openInTabEntry(c *ui.Context, resolve func() (panes.Target, bool)) SidebarMenuEntry {
+	return SidebarMenuEntry{Label: i18n.T(c, "workspace_open_in_tab"), Run: func() {
+		if t, ok := resolve(); ok {
+			a.panes.Detach(t)
+			a.OpenWorkspaceTarget(t, true)
+		}
+	}}
 }
 
 // A native page can allocate its surface when resolving a split destination.
@@ -145,7 +156,7 @@ func (a *App) canOfferSidebarSplit(target panes.Target) bool {
 }
 
 func (a *App) splitEntries(c *ui.Context, resolve func() (panes.Target, bool)) []SidebarMenuEntry {
-	entries := make([]SidebarMenuEntry, 0, 2)
+	entries := make([]SidebarMenuEntry, 0, 3)
 	for i, key := range []string{"workspace_split_right", "workspace_split_down"} {
 		entries = append(entries, SidebarMenuEntry{Label: i18n.T(c, key), Run: func() {
 			dest := a.FocusedPaneTarget()
@@ -157,5 +168,6 @@ func (a *App) splitEntries(c *ui.Context, resolve func() (panes.Target, bool)) [
 			}
 		}})
 	}
+	entries = append(entries, a.openInTabEntry(c, resolve))
 	return entries
 }

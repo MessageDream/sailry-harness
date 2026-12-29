@@ -2474,3 +2474,4 @@ plugins_version: バージョン
 plugins_already_installed: インストール
 plugins_name: パッケージ名
 plugins_read_failed: プラグイン情報を読み込めませんでした
+workspace_open_in_tab: タブで表示
