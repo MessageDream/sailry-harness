@@ -21,7 +21,6 @@ import (
 	"github.com/sailry/sailry-harness/internal/desktop/conversation"
 	"github.com/sailry/sailry-harness/internal/desktop/i18n"
 	"github.com/sailry/sailry-harness/internal/desktop/kit"
-	"github.com/sailry/sailry-harness/internal/desktop/panel"
 	"github.com/sailry/sailry-harness/internal/desktop/preferences"
 	"github.com/sailry/sailry-harness/internal/desktop/settings"
 	"github.com/sailry/sailry-harness/internal/desktop/shell"
@@ -49,8 +48,6 @@ type Runtime struct {
 	// by conversation: what the statistics package reads as its model.
 	demoModels          sync.Map
 	browser             *browserState
-	browserSourceCall     func(protocol.Session, string) *protocol.NativeModuleCall
-	browserToolbarActions []panel.BrowserToolbarAction
 	browserAvailable    atomic.Bool
 	browserPanel        bool
 	computerPanel       *computerPanelState
@@ -96,7 +93,6 @@ type Runtime struct {
 	// filePreview is the window's preview dialog (file_preview.go).
 	filePreview         *filePreview
 	pendingFileLink     *conversationFileLink
-	modulePanelBindings map[string]*modulePanelBinding
 	// memoryNext is when Settings › Experimental samples memory again.
 	memoryNext time.Time
 	// memoryBase is the last sample of the Go classes, beside which the

@@ -1,17 +1,8 @@
 package api
 
-import (
-	"context"
+import "github.com/sailry/sailry-harness/internal/node/moduleapi"
 
-	"github.com/sailry/sailry-harness/internal/node/moduleapi"
-	"github.com/sailry/sailry-harness/internal/protocol"
+type (
+	BrowserSourceEvent    = moduleapi.BrowserSourceEvent
+	BrowserSourceObserver = moduleapi.BrowserSourceObserver
 )
-
-type BrowserSourceEvent struct {
-	Session protocol.SessionID
-	URL     string
-}
-
-type BrowserSourceObserver interface {
-	OnBrowserSource(context.Context, moduleapi.Host, BrowserSourceEvent)
-}

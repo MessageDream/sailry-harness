@@ -23,9 +23,9 @@ func TestStandaloneComposerMentionsAndSendOrder(t *testing.T) {
 		ShowRosterAtRoot:      true,
 		Models:                []composer.Model{{ID: "room", Name: "room"}},
 		References: []composer.Reference{
-			{Kind: composer.Agent, ID: "agent:lead", Label: "案卷主助理"},
-			{Kind: composer.Agent, ID: "agent:evidence", Label: "证据核对席位"},
-			{Kind: composer.File, ID: "证据/时间线.md", Label: "证据/时间线.md"},
+			{Kind: composer.Agent, ID: "agent:lead", Label: "Lead Agent"},
+			{Kind: composer.Agent, ID: "agent:reviewer", Label: "Reviewer Agent"},
+			{Kind: composer.File, ID: "notes/timeline.md", Label: "notes/timeline.md"},
 		},
 	}
 	actions := composer.BaseActions{
@@ -43,16 +43,16 @@ func TestStandaloneComposerMentionsAndSendOrder(t *testing.T) {
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
-	if !state.InsertMention(composer.Reference{Kind: composer.Agent, ID: "agent:lead", Label: "案卷主助理"}, true) {
+	if !state.InsertMention(composer.Reference{Kind: composer.Agent, ID: "agent:lead", Label: "Lead Agent"}, true) {
 		t.Fatal("failed to insert first agent mention")
 	}
-	if !state.InsertMention(composer.Reference{Kind: composer.Agent, ID: "agent:evidence", Label: "证据核对席位"}, true) {
+	if !state.InsertMention(composer.Reference{Kind: composer.Agent, ID: "agent:reviewer", Label: "Reviewer Agent"}, true) {
 		t.Fatal("failed to insert second agent mention")
 	}
-	if !state.InsertReference(composer.Reference{Kind: composer.File, ID: "证据/时间线.md", Label: "证据/时间线.md"}) {
+	if !state.InsertReference(composer.Reference{Kind: composer.File, ID: "notes/timeline.md", Label: "notes/timeline.md"}) {
 		t.Fatal("failed to insert file reference")
 	}
-	state.Draft += "请核对关键时间点"
+	state.Draft += "please verify key dates"
 	state.Focus()
 	tt.Frame()
 	tt.Frame()
@@ -63,13 +63,13 @@ func TestStandaloneComposerMentionsAndSendOrder(t *testing.T) {
 		t.Fatalf("expected 1 sent message, got %d (draft=%q)", len(sent), state.Draft)
 	}
 	msg := sent[0]
-	if !strings.Contains(msg.Text, "请核对关键时间点") {
+	if !strings.Contains(msg.Text, "please verify key dates") {
 		t.Fatalf("unexpected message text: %q", msg.Text)
 	}
 	if len(msg.References) != 3 {
 		t.Fatalf("expected 3 references (2 agents + 1 file), got %+v", msg.References)
 	}
-	wantIDs := []string{"agent:lead", "agent:evidence", "证据/时间线.md"}
+	wantIDs := []string{"agent:lead", "agent:reviewer", "notes/timeline.md"}
 	for i, want := range wantIDs {
 		if msg.References[i].ID != want {
 			t.Fatalf("ref[%d].ID = %q, want %q (all=%+v)", i, msg.References[i].ID, want, msg.References)
@@ -142,7 +142,7 @@ func TestStandaloneComposerBindDictationAndMessageFields(t *testing.T) {
 		t.Fatalf("expected StartDictation forwarded, got %+v", dictated)
 	}
 
-	state.Draft = "测试完整消息字段"
+	state.Draft = "verify message execution fields"
 	state.Focus()
 	tt.Frame()
 	tt.Key(0, ui.KeyEnter)

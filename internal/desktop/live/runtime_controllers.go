@@ -2,6 +2,7 @@ package live
 
 import (
 	"github.com/sailry/sailry-harness/internal/desktop/composer"
+	"github.com/sailry/sailry-harness/internal/desktop/panel"
 	"github.com/sailry/sailry-harness/internal/desktop/settings"
 	"github.com/sailry/sailry-harness/internal/desktop/shell"
 	"github.com/sailry/sailry-harness/internal/protocol"
@@ -74,11 +75,14 @@ type hostController struct {
 // workspaceController owns project workspace, worktree workflow, terminal tab,
 // and background command state.
 type workspaceController struct {
-	worktreeActions  shell.ConversationWorktreeActions
-	projectLocations func(shell.ProjectLocationReader)
-	workspaceActions map[string]shell.WorkspaceAction
-	workspace        *workspaceState
-	resourcePage     resourcePageState
-	terminalBinding  *shell.TerminalRuntimeBinding
-	commands         *liveCommands
+	worktreeActions       shell.ConversationWorktreeActions
+	projectLocations      func(shell.ProjectLocationReader)
+	workspaceActions      map[string]shell.WorkspaceAction
+	workspace             *workspaceState
+	resourcePage          resourcePageState
+	terminalBinding       *shell.TerminalRuntimeBinding
+	commands              *liveCommands
+	browserSourceCall     func(protocol.Session, string) *protocol.NativeModuleCall
+	browserToolbarActions []panel.BrowserToolbarAction
+	modulePanelBindings   map[string]*modulePanelBinding
 }
